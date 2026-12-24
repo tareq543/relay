@@ -59,7 +59,7 @@ pub async fn run() -> Result<()> {
         match v["method"].as_str().unwrap_or("") {
             "initialize" => reply(
                 id,
-                json!({"protocolVersion":1,"agentInfo":{"name":"relay","title":"Relay","version":"0.1.0"},"agentCapabilities":{"loadSession":false,"promptCapabilities":{},"sessionCapabilities":{}},"authMethods":[]}),
+                json!({"protocolVersion":1,"agentInfo":{"name":"relay","title":"Relay","version":env!("CARGO_PKG_VERSION")},"agentCapabilities":{"loadSession":false,"promptCapabilities":{},"sessionCapabilities":{}},"authMethods":[]}),
             ),
             "session/new" => {
                 let Some(first) = ids.first() else {
