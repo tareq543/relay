@@ -36,9 +36,17 @@ jobs:
           New-Item -ItemType Directory -Path dist/package -Force | Out-Null
           Copy-Item target/x86_64-pc-windows-msvc/release/relay.exe dist/package/Relay.exe
           Copy-Item LICENSE dist/package/
-          cargo +stable install cargo-about --version 0.9.3 --locked
+          $archive = 'cargo-about-0.9.3-x86_64-pc-windows-msvc.tar.gz'
+          $toolDir = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/cargo-about" -Force
+          $download = Join-Path $toolDir.FullName $archive
+          Invoke-WebRequest "https://github.com/EmbarkStudios/cargo-about/releases/download/0.9.3/$archive" -OutFile $download
+          if ((Get-FileHash -LiteralPath $download).Hash -ne '9e2942533ef1c592c4a70bdb384cae1550a3f5fc9ae40379b6662e3d2f16fe02') {
+            throw 'cargo-about checksum mismatch'
+          }
+          tar.exe -xf $download -C $toolDir.FullName
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cargo about generate --locked --fail --target x86_64-pc-windows-msvc --output-file dist/package/THIRD-PARTY-LICENSES.html about.hbs
+          $cargoAbout = Join-Path $toolDir.FullName 'cargo-about-0.9.3-x86_64-pc-windows-msvc/cargo-about.exe'
+          & $cargoAbout generate --locked --fail --target x86_64-pc-windows-msvc --output-file dist/package/THIRD-PARTY-LICENSES.html about.hbs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Compress-Archive -Path dist/package/* -DestinationPath dist/Relay-Windows-x64.zip
       - uses: actions/upload-artifact@v4
