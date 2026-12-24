@@ -1,0 +1,116 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Relay</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f3f3f5;background:#0a0a0b;font:14px 'Segoe UI Variable', 'Segoe UI',sans-serif;color-scheme:dark;display:grid;grid-template-columns:210px 1fr;height:100vh}
+aside{background:#101011;border-right:1px solid #232324;display:flex;flex-direction:column;padding:26px 14px 20px}
+.brand{display:flex;align-items:center;gap:11px;font-size:22px;letter-spacing:-1px;font-weight:600;margin:0 10px 40px}
+small{font-size:11px;color:#909095;font-weight:600;letter-spacing:1.35px;margin:0 12px 12px}
+button,input{font:inherit;color:inherit;background:none;border:0;border-radius:8px}
+button{cursor:pointer;padding:8px 12px}button:hover{background:#222225}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible{outline:2px solid #acbafc}
+nav button{width:100%;display:flex;align-items:center;gap:11px;margin-bottom:4px;height:43px;color:#bcbcc3;text-align:left}
+nav button.on{background:#28282b;color:white}nav b{margin-left:auto;font-size:12px;color:#bcbcc4;font-weight:500}
+.ico{width:21px;text-align:center;font:600 18px 'Segoe UI'}aside section{margin-top:auto;padding:12px;color:#aaaab2;font-size:12px;line-height:1.7}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#91ddae;margin-right:7px}
+main{display:flex;flex-direction:column;min-height:0;min-width:0}
+article{overflow:auto;flex:1;padding:34px clamp(24px,5vw,62px)}
+h1{margin:0;font-size:30px;font-weight:600;letter-spacing:-1px}p{margin:6px 0 18px;color:#9999a2;font-size:13px;line-height:1.55}
+h2{font-size:16px;letter-spacing:-.25px;font-weight:600;margin:0}header,footer,.row,form,label{display:flex;align-items:center;gap:10px}
+header,footer{justify-content:space-between}header{margin-top:28px}hr{border:0;border-top:1px solid #272729;margin:27px 0 0}
+form,.row,label{border:1px solid #2c2c30;border-radius:10px;background:#121214;padding:6px 8px 6px 14px;min-height:48px;margin:7px 0}
+form:focus-within{border-color:#777785}input[type=password]{min-width:0;flex:1;outline:none;background:transparent}
+code{flex:1;color:#d4d4db;font:13px Consolas}form button,.secondary{background:#29292e;font-size:13px}
+.row button{padding:5px 9px;color:#bfbfc8}label{cursor:pointer;overflow-wrap:anywhere;font-size:13px}label:hover{background:#1c1c1e}label:has(:checked){border-color:#555965;background:#191a1e}
+input[type=checkbox]{accent-color:#dfe5ff;width:16px;height:16px;flex-shrink:0}
+footer{padding:17px 30px;border-top:1px solid #252527;background:#0e0e10;font-size:13px;color:#aaaab3}
+#save{background:#f2f2f4;color:#121216;font-weight:600;padding:11px 20px;white-space:nowrap}#save:hover{background:#d6d7dc}
+#hint{font-size:13px;color:#acacb6;line-height:1.6;margin:14px 0}#status{overflow-wrap:anywhere}.bad{color:#ffa89e!important}
+#empty{text-align:center;border:1px dashed #313136;border-radius:12px;padding:26px 10px;color:#8e8e98;font-size:13px}
+</style>
+<aside><div class="brand"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round"><path d="M3 22 12 7h8L9 25M16 25 26 8M23 25l6-10"/></svg>Relay</div>
+<small>PROVIDERS</small><nav></nav><section><span class="dot"></span>Runs on demand<br>Keys protected by Windows</section></aside>
+<main><article><h1></h1><p id="intro"></p>
+<header><h2>API keys</h2></header><p>Relay tries keys in order and keeps the same model and provider.</p>
+<div id="keys"></div>
+<form><input type="password" autocomplete="off" spellcheck="false" aria-label="API key" placeholder="Paste an API key" required><button>＋ Add key</button></form>
+<hr><header><h2>Models in T3 Code</h2><button class="secondary" id="refresh">↻ &nbsp; Refresh</button></header>
+<label id="free-toggle"><input type="checkbox" id="free-only" checked disabled> Free-tier models only</label>
+<p id="filter-description"></p>
+<div id="list"></div><div id="hint"></div></article>
+<footer><span id="status">Opening vault…</span><button disabled id="save">Save to T3 Code</button></footer></main>
+<script>
+const $=x=>document.querySelector(x), providers={
+ Google:['\u2726','#89b5ff','Gemini API  Google AI Studio'],
+ DeepSeek:['\u2248','#82a7ff','DeepSeek API  Direct access'],
+ TokenRouter:['\u2b21','#c6a2fa','DeepSeek V4.1 Flash 1214  Free edition only']
+}
+let seq=0, callbacks={},config={},active='Google',catalog={},busy={},errors={},dirty=false,rev=0,free={}
+function receive({id,response}){callbacks[id]?.(response);delete callbacks[id]}
+function rpc(action,args={}){return new Promise(done=>{callbacks[++seq]=done;window.ipc.postMessage(JSON.stringify({action,id:seq,...args}))})}
+function node(parent,type,text,click){let el=document.createElement(type);el.textContent=text;if(click)el.onclick=click;parent.append(el);return el}
+function statusMsg(t,err=false){$('#status').textContent=t;$('#status').className=err?'bad':''}
+function update(){dirty=true;rev++;summary();nav()}
+function summary(){let n=Object.values(config).reduce((s,v)=>s+v.models.length,0);statusMsg(n+' model'+(n===1?'':'s')+' selected'+(dirty?'  ·  Unsaved changes':''))}
+function nav(){let n=$('nav');n.replaceChildren();for(let [p,[icon,col]] of Object.entries(providers)){
+ let b=node(n,'button','',()=>{active=p;$('form').reset();render();$('article').scrollTop=0})
+ b.className=p===active?'on':'';let i=node(b,'span',icon);i.className='ico';i.style.color=col;node(b,'span',p);node(b,'b',config[p].models.length||'')
+}}
+async function fetchList(p){
+ const keys=config[p].keys;if(!keys.length)return
+ const ticket=busy[p]=++seq;errors[p]='';if(active===p)models()
+ let r=await rpc('fetch',{provider:p,pool:config[p]});if(busy[p]!==ticket)return
+ busy[p]=0;errors[p]=r.error||'';if(!r.error)catalog[p]=r.value
+ if(active===p)models()
+}
+function models(){
+ let p=active,c=config[p],list=$('#list');list.replaceChildren()
+ $('#free-toggle').style.display=p==='TokenRouter'?'none':''
+ $('#free-only').checked=!c.include_paid
+ $('#filter-description').textContent=c.include_paid?'Showing the provider catalog. Some models may incur charges.':p==='TokenRouter'?'DeepSeek V4.1 Flash 1214 Free is the only available selection.':'Showing known free-tier models.'
+ $('#refresh').disabled=!c.keys.length||!!busy[p]
+ let ids=[...new Set([...(catalog[p]||[]),...c.models])]
+ for(let m of ids){
+ let l=node(list,'label',''),box=node(l,'input','');box.type='checkbox';box.checked=c.models.includes(m)
+ box.onchange=()=>{c.models=box.checked?[...c.models,m]:c.models.filter(x=>x!==m);update()}
+ node(l,'span',m+(catalog[p]&&!catalog[p].includes(m)?' · Unavailable on last refresh':''))
+ }
+ if(!ids.length)node(list,'div',p==='DeepSeek'&&!c.include_paid?'Direct DeepSeek has no verified free API models. Try TokenRouter.':!c.keys.length?'Add a key to discover available models.':busy[p]?'Fetching models…':errors[p]?'Could not fetch models.':c.include_paid?'No models returned.':'No supported free models returned.').id='empty'
+ $('#hint').textContent=errors[p]|| (busy[p]?'Checking catalog…':'');$('#hint').className=errors[p]?'bad':''
+}
+function render(){
+ nav();let p=active,c=config[p];$('h1').textContent=p;$('#intro').textContent=providers[p][2]
+ $('#keys').replaceChildren()
+ c.keys.forEach((k,i)=>{
+ let r=node($('#keys'),'div','');r.className='row';node(r,'code',String(i+1).padStart(2,'0')+'   •••••••• '+(k.length>8?k.slice(-4):''))
+ if(i)node(r,'button','↑',()=>{[c.keys[i-1],c.keys[i]]=[k,c.keys[i-1]];update();render();fetchList(p)}).title='Move up'
+ node(r,'button','×',()=>{c.keys.splice(i,1);busy[p]=0;errors[p]='';delete catalog[p];if(!c.keys.length)c.models=[];update();render();fetchList(p)}).title='Remove key'
+ });models()
+}
+$('form').onsubmit=e=>{e.preventDefault();let k=$('form input').value.trim(),c=config[active];if(!c)return
+ if(!/^[!-~]+$/.test(k)||c.keys.includes(k))return statusMsg('Enter a valid, unique API key.',true)
+ c.keys.push(k);$('form').reset();update();render();fetchList(active)
+}
+$('#free-only').onchange=e=>{
+ const provider=active, pool=config[provider]
+ if(!pool||provider==='TokenRouter')return
+ pool.include_paid=!e.target.checked
+ if(!pool.include_paid){
+  const freeIds=free[provider]
+  pool.models=pool.models.filter(id=>freeIds.includes(id))
+  if(catalog[provider])catalog[provider]=catalog[provider].filter(id=>freeIds.includes(id))
+ }
+ update()
+ models()
+ fetchList(provider)
+}
+$('#refresh').onclick=()=>fetchList(active)
+$('#save').onclick=async()=>{let version=rev;$('#save').disabled=true;let r=await rpc('save',{config});$('#save').disabled=false
+ if(r.error)return statusMsg(r.error,true)
+ if(version!==rev)return summary();dirty=false;statusMsg('Saved. Start a new Relay thread. Restart T3 Code if needed.')}
+rpc('load').then(r=>{if(r.error)return statusMsg(r.error,true)
+ free=r.value.free
+ for(let p in providers)config[p]=r.value.config[p]||{keys:[],models:[],include_paid:false}
+ $('#free-only').disabled=false
+ $('#save').disabled=false;render();summary();for(let p in providers)fetchList(p)
+})
+</script></html>

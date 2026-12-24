@@ -1,0 +1,11 @@
+/target/
+/dist/
+/build.log
+*.exe
+*.exe.WebView2/
+*.dll
+*.zip
+vault.bin
+settings.pre-relay.json
+.env
+.env.*

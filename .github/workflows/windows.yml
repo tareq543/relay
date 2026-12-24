@@ -1,0 +1,66 @@
+name: Windows
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install stable Rust
+        run: rustup toolchain install stable --profile minimal --target x86_64-pc-windows-msvc
+      - name: Build and test
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VS_PATH=%%i"
+          if not defined VS_PATH exit /b 1
+          call "%VS_PATH%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          cargo +stable test --locked --release --target x86_64-pc-windows-msvc || exit /b 1
+          cargo +stable build --locked --release --target x86_64-pc-windows-msvc || exit /b 1
+          dumpbin /dependents target\x86_64-pc-windows-msvc\release\relay.exe > "%RUNNER_TEMP%\relay-imports.txt" || exit /b 1
+          findstr /i /l /c:"WebView2Loader.dll" "%RUNNER_TEMP%\relay-imports.txt"
+          if not errorlevel 1 exit /b 1
+          powershell -NoProfile -ExecutionPolicy Bypass -File smoke.ps1 -Executable target\x86_64-pc-windows-msvc\release\relay.exe
+      - name: Package Windows release
+        if: github.ref_type == 'tag'
+        run: |
+          New-Item -ItemType Directory -Path dist/package -Force | Out-Null
+          Copy-Item target/x86_64-pc-windows-msvc/release/relay.exe dist/package/Relay.exe
+          Copy-Item LICENSE dist/package/
+          cargo +stable install cargo-about --version 0.9.3 --locked
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo about generate --locked --fail --target x86_64-pc-windows-msvc --output-file dist/package/THIRD-PARTY-LICENSES.html about.hbs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Compress-Archive -Path dist/package/* -DestinationPath dist/Relay-Windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        if: github.ref_type == 'tag'
+        with:
+          name: relay-windows-x64
+          path: dist/Relay-Windows-x64.zip
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: relay-windows-x64
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: gh release create "$RELEASE_TAG" Relay-Windows-x64.zip --verify-tag --generate-notes

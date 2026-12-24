@@ -1,0 +1,21 @@
+[package]
+name = "relay"
+version = "1.0.0"
+edition = "2024"
+description = "A Windows ACP agent for using your own provider API keys in T3 Code"
+license = "MIT"
+repository = "https://github.com/tareq543/relay"
+
+[dependencies]
+anyhow="1"
+serde={version="1",features=["derive"]}
+serde_json={version="1",features=["preserve_order"]}
+
+tokio={version="1",features=["full"]}
+reqwest={version="0.12",features=["json"]}
+tao="0.37"
+wry="0.57"
+windows-sys={version="0.61",features=["Win32_Security_Cryptography","Win32_Storage_FileSystem"]}
+[profile.release]
+strip=true
+opt-level="s"
