@@ -21,6 +21,7 @@ pub struct Bridge {
     session_id: String,
     applied: Option<(String, String)>,
     default_skill_injected: bool,
+    resumed: bool,
     client: AcpClient,
     events: mpsc::UnboundedReceiver<Value>,
     alive: bool,
@@ -198,6 +199,7 @@ impl Bridge {
             session_id: session_id.unwrap(),
             applied: None,
             default_skill_injected: resumed,
+            resumed,
             client,
             events,
             alive: true,
@@ -333,6 +335,13 @@ pub async fn turn(
     })
 }
 
+fn continuation_prompt() -> Vec<Value> {
+    vec![json!({
+        "type": "text",
+        "text": "The previous attempt was interrupted mid-task by a provider usage limit, and the account has been switched. Continue the user's task from exactly where it stopped, without repeating work that was already completed. Finish the task and give the final answer."
+    })]
+}
+
 async fn opencode_turn(
     sid: &str,
     cwd: &str,
@@ -345,6 +354,7 @@ async fn opencode_turn(
     rx: &mut Input,
 ) -> Result<String> {
     let mut transport_retry = false;
+    let mut t3_has_progress = false;
     for attempt in 0..12 {
         let route = cli::opencode_prepare_route().await?;
         let account = match route {
@@ -355,7 +365,7 @@ async fn opencode_turn(
                 );
             }
         };
-        let outcome = match ensure_bridge(
+        let run = match ensure_bridge(
             cli::OPENCODE,
             cwd,
             model,
@@ -366,10 +376,26 @@ async fn opencode_turn(
         )
         .await
         {
-            Ok(()) => run_prompt_once(slot.as_mut().unwrap(), sid, model, skill_store, prompt, rx).await,
-            Err(e) => Err(e),
+            Ok(()) => {
+                let bridge = slot.as_mut().unwrap();
+                let continuation;
+                let next_prompt = if t3_has_progress && bridge.resumed {
+                    continuation = continuation_prompt();
+                    &continuation[..]
+                } else {
+                    prompt
+                };
+                run_prompt_once(bridge, sid, model, skill_store, next_prompt, rx).await
+            }
+            Err(e) => PromptRun {
+                result: Err(e),
+                had_progress: false,
+            },
         };
-        match outcome {
+        if run.result.is_err() && run.had_progress {
+            t3_has_progress = true;
+        }
+        match run.result {
             Ok(reason) => {
                 cli::opencode_mark_success(&account);
                 return Ok(reason);
@@ -480,7 +506,11 @@ async fn antigravity_turn(
         )
         .await
         {
-            Ok(()) => run_prompt_once(slot.as_mut().unwrap(), sid, model, skill_store, prompt, rx).await,
+            Ok(()) => {
+                run_prompt_once(slot.as_mut().unwrap(), sid, model, skill_store, prompt, rx)
+                    .await
+                    .result
+            }
             Err(e) => Err(e),
         };
         match outcome {
@@ -595,6 +625,38 @@ fn choose_child_option(options: &[Value], allow: bool) -> Value {
         .unwrap_or_else(|| json!(if allow { "allow" } else { "deny" }))
 }
 
+fn is_usage_limit_notice(update: &Value) -> bool {
+    if update["sessionUpdate"].as_str() != Some("notice") {
+        return false;
+    }
+    let text = ["title", "description", "severity"]
+        .iter()
+        .filter_map(|key| update[*key].as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
+    cli::is_usage_limit_error(&text)
+}
+
+fn is_progress_update(kind: &str) -> bool {
+    matches!(
+        kind,
+        "agent_message_chunk"
+            | "agent_thought_chunk"
+            | "tool_call"
+            | "tool_call_update"
+            | "plan"
+            | "plan_update"
+            | "plan_removed"
+            | "subagent_update"
+            | "compaction_update"
+            | "compaction_summary_chunk"
+            | "session_message"
+            | "session_message_chunk"
+    )
+}
+
+/// Forward a child ACP event to T3 Code. Returns true when the event showed
+/// progress that must be preserved when switching accounts mid-turn.
 async fn handle_child_event(
     client: &AcpClient,
     outer_sid: &str,
@@ -602,18 +664,21 @@ async fn handle_child_event(
     pending: &mut Option<PendingPerm>,
     seen_tools: &mut HashSet<String>,
     cancelled: bool,
-) {
+) -> bool {
     let method = msg["method"].as_str().unwrap_or("");
     let params = &msg["params"];
     if method == "session/update" {
         let up = params["update"].clone();
         let kind = up["sessionUpdate"].as_str().unwrap_or("");
+        if is_usage_limit_notice(&up) {
+            return false;
+        }
         match kind {
             "config_option_update"
             | "current_mode_update"
             | "available_commands_update"
             | "user_message_chunk"
-            | "session_info_update" => return,
+            | "session_info_update" => return false,
             "tool_call" | "tool_call_update" => {
                 if let Some(id) = up["toolCallId"].as_str() {
                     seen_tools.insert(id.to_string());
@@ -621,11 +686,12 @@ async fn handle_child_event(
             }
             _ => {}
         }
+        let progress = is_progress_update(kind);
         update(outer_sid, up);
-        return;
+        return progress;
     }
     if msg["id"].is_null() {
-        return;
+        return false;
     }
     let id = msg["id"].clone();
     if method == "session/request_permission" {
@@ -633,7 +699,7 @@ async fn handle_child_event(
             let _ = client
                 .respond(&id, json!({"outcome":{"outcome":"cancelled"}}))
                 .await;
-            return;
+            return false;
         }
         let tool_call = params["toolCall"].clone();
         if let Some(tcid) = tool_call["toolCallId"].as_str() {
@@ -676,7 +742,7 @@ async fn handle_child_event(
             child_id: id,
             child_options,
         });
-        return;
+        return true;
     }
     let _ = client
         .respond_error(
@@ -685,6 +751,7 @@ async fn handle_child_event(
             "This ACP client request is not supported by the Relay proxy",
         )
         .await;
+    false
 }
 
 async fn handle_outer_message(
@@ -740,6 +807,11 @@ async fn handle_outer_message(
     }
 }
 
+struct PromptRun {
+    result: Result<String>,
+    had_progress: bool,
+}
+
 async fn run_prompt_once(
     bridge: &mut Bridge,
     outer_sid: &str,
@@ -747,7 +819,7 @@ async fn run_prompt_once(
     skill_store: &SkillStore,
     prompt: &[Value],
     rx: &mut Input,
-) -> Result<String> {
+) -> PromptRun {
     let default_skill = if bridge.default_skill_injected {
         None
     } else {
@@ -760,10 +832,19 @@ async fn run_prompt_once(
     }
     let params = json!({"sessionId": bridge.session_id, "prompt": prepared_prompt});
     let (request_id, mut response_rx): (u64, oneshot::Receiver<Result<Value, _>>) =
-        bridge.client.start_request("session/prompt", params).await?;
+        match bridge.client.start_request("session/prompt", params).await {
+            Ok(started) => started,
+            Err(e) => {
+                return PromptRun {
+                    result: Err(e),
+                    had_progress: false,
+                };
+            }
+        };
     let mut pending: Option<PendingPerm> = None;
     let mut seen_tools = HashSet::<String>::new();
     let mut cancelled = false;
+    let mut had_progress = false;
     let mut cancel_at = tokio::time::Instant::now() + Duration::from_secs(24 * 60 * 60);
     let final_result: Result<String>;
     loop {
@@ -780,7 +861,9 @@ async fn run_prompt_once(
             event = bridge.events.recv() => {
                 match event {
                     Some(msg) => {
-                        handle_child_event(&bridge.client, outer_sid, msg, &mut pending, &mut seen_tools, cancelled).await;
+                        if handle_child_event(&bridge.client, outer_sid, msg, &mut pending, &mut seen_tools, cancelled).await {
+                            had_progress = true;
+                        }
                     }
                     None => {
                         bridge.alive = false;
@@ -831,7 +914,10 @@ async fn run_prompt_once(
     } else if bridge.client.is_closed() {
         bridge.alive = false;
     }
-    final_result
+    PromptRun {
+        result: final_result,
+        had_progress,
+    }
 }
 
 #[cfg(test)]
@@ -845,6 +931,47 @@ mod tests {
         assert_eq!(normalize_stop_reason("maxTurnRequests"), "max_turn_requests");
         assert_eq!(normalize_stop_reason("canceled"), "cancelled");
         assert_eq!(normalize_stop_reason("refusal"), "refusal");
+    }
+
+    #[test]
+    fn filters_usage_limit_notices_and_tracks_progress() {
+        let limit_notice = json!({
+            "sessionUpdate": "notice",
+            "severity": "error",
+            "title": "Free usage limit reached",
+            "description": "Subscribe to keep going"
+        });
+        assert!(is_usage_limit_notice(&limit_notice));
+
+        let ordinary_notice = json!({
+            "sessionUpdate": "notice",
+            "severity": "info",
+            "title": "Session compacted"
+        });
+        assert!(!is_usage_limit_notice(&ordinary_notice));
+        assert!(!is_usage_limit_notice(&json!({
+            "sessionUpdate": "agent_message_chunk",
+            "content": {"type": "text", "text": "usage limit"}
+        })));
+
+        assert!(is_progress_update("agent_message_chunk"));
+        assert!(is_progress_update("tool_call"));
+        assert!(is_progress_update("tool_call_update"));
+        assert!(!is_progress_update("usage_update"));
+        assert!(!is_progress_update("notice"));
+        assert!(!is_progress_update("available_commands_update"));
+    }
+
+    #[test]
+    fn continuation_prompt_is_text_only() {
+        let prompt = continuation_prompt();
+        assert_eq!(prompt.len(), 1);
+        assert_eq!(prompt[0]["type"], "text");
+        assert!(
+            prompt[0]["text"]
+                .as_str()
+                .is_some_and(|text| text.contains("Continue"))
+        );
     }
 
     #[test]

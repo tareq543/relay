@@ -8,6 +8,7 @@ mod skills;
 mod storage;
 #[cfg(target_env = "gnu")]
 mod webview_loader;
+use anyhow::Context;
 use providers::*;
 use serde_json::{Value, json};
 use tao::{
@@ -24,6 +25,24 @@ fn main() -> anyhow::Result<()> {
     if std::env::args().nth(1).as_deref() == Some("acp") {
         return rt.block_on(acp::run());
     }
+    if let Err(error) = run_window(rt) {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MessageBoxW};
+        let message: Vec<u16> = format!("Could not open Relay.\n\n{error:#}")
+            .encode_utf16()
+            .chain([0])
+            .collect();
+        unsafe {
+            MessageBoxW(std::ptr::null_mut(), message.as_ptr(), windows_sys::w!("Relay"), MB_ICONERROR);
+        }
+        return Err(error);
+    }
+    Ok(())
+}
+
+fn run_window(rt: tokio::runtime::Runtime) -> anyhow::Result<()> {
+    use std::borrow::Cow;
+    use wry::http::Response;
+
     let events = EventLoopBuilder::<Value>::with_user_event().build();
     let icon = tao::window::Icon::from_rgba(
         include_bytes!("../assets/relay-64.rgba").to_vec(),
@@ -37,19 +56,33 @@ fn main() -> anyhow::Result<()> {
         .with_min_inner_size(LogicalSize::new(730., 550.))
         .with_theme(Some(tao::window::Theme::Dark))
         .with_window_icon(icon)
-        .build(&events)?;
+        .build(&events)
+        .context("Could not create the Relay window")?;
     let proxy = events.create_proxy();
-    let first_navigation = std::cell::Cell::new(true);
     let mut context = wry::WebContext::new(Some(
-        std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap()).join("Relay/WebView"),
+        storage::dir()?.join("WebView"),
     ));
     let view = wry::WebViewBuilder::new_with_web_context(&mut context)
         .with_incognito(true)
-        .with_html(include_str!("ui.html"))
-        .with_navigation_handler(move |url| {
-            first_navigation.replace(false)
-                && (url == "about:blank" || url.starts_with("data:text/html"))
+        .with_custom_protocol("relay".into(), |_, request| {
+            if request.uri().path() == "/" {
+                let mut response = Response::new(Cow::Borrowed(include_bytes!("ui.html").as_slice()));
+                response.headers_mut().insert(
+                    "content-type",
+                    wry::http::HeaderValue::from_static("text/html; charset=utf-8"),
+                );
+                response
+            } else {
+                let mut response = Response::new(Cow::Borrowed(&[][..]));
+                *response.status_mut() = wry::http::StatusCode::NOT_FOUND;
+                response
+            }
         })
+        .with_url("relay://app.localhost/")
+        .with_navigation_handler(|url| {
+            matches!(url.as_str(), "relay://app.localhost/" | "http://relay.app.localhost/")
+        })
+        .with_new_window_req_handler(|_, _| wry::NewWindowResponse::Deny)
         .with_ipc_handler(move |msg| {
             let Ok(data) = serde_json::from_str::<Value>(msg.body()) else {
                 return;
@@ -64,7 +97,8 @@ fn main() -> anyhow::Result<()> {
                 let _ = proxy.send_event(json!({"id":data["id"],"response":response}));
             });
         })
-        .build(&win)?;
+        .build(&win)
+        .context("Could not start Microsoft Edge WebView2")?;
     events.run(move |event, _, flow| {
         *flow = ControlFlow::Wait;
         match event {
@@ -117,6 +151,7 @@ async fn handle(d: &Value) -> anyhow::Result<Value> {
         Some("fetch") => {
             let provider = d["provider"].as_str().unwrap_or("");
             let mut pool: Pool = serde_json::from_value(d["pool"].clone())?;
+            anyhow::ensure!(!pool.disabled, "{provider} is disabled");
             let refresh = d["refresh"].as_bool().unwrap_or(false);
             let ids = if refresh {
                 pool.refresh(provider).await?
@@ -125,28 +160,48 @@ async fn handle(d: &Value) -> anyhow::Result<Value> {
             };
             Ok(json!(ids))
         }
-        Some("opencode_accounts") => Ok(cli::opencode_status().await),
+        Some("opencode_accounts") => {
+            ensure_enabled(d)?;
+            Ok(cli::opencode_status().await)
+        }
         Some("opencode_switch") => {
+            ensure_enabled(d)?;
             cli::opencode_switch_account(d["account"].as_str().unwrap_or("")).await?;
             Ok(cli::opencode_status().await)
         }
         Some("opencode_reset") => {
+            ensure_enabled(d)?;
             cli::opencode_reset_state()?;
             Ok(cli::opencode_status().await)
         }
-        Some("antigravity_status") => Ok(cli::antigravity_status().await),
+        Some("antigravity_status") => {
+            ensure_enabled(d)?;
+            Ok(cli::antigravity_status().await)
+        }
         Some("antigravity_login_start") => {
+            ensure_enabled(d)?;
             Ok(serde_json::to_value(cli::antigravity_login_start().await?)?)
         }
-        Some("antigravity_login_submit") => Ok(serde_json::to_value(
-            cli::antigravity_login_submit(d["code"].as_str().unwrap_or("")).await?,
-        )?),
+        Some("antigravity_login_submit") => {
+            ensure_enabled(d)?;
+            Ok(serde_json::to_value(
+                cli::antigravity_login_submit(d["code"].as_str().unwrap_or("")).await?,
+            )?)
+        }
         Some("antigravity_login_cancel") => {
             Ok(serde_json::to_value(cli::antigravity_login_cancel().await?)?)
         }
         Some("antigravity_login_open") => {
+            ensure_enabled(d)?;
             Ok(serde_json::to_value(cli::antigravity_login_open()?)?)
         }
         _ => anyhow::bail!("Unknown command"),
     }
+}
+fn ensure_enabled(request: &Value) -> anyhow::Result<()> {
+    anyhow::ensure!(
+        request["enabled"].as_bool() == Some(true),
+        "Activate this provider in Relay first."
+    );
+    Ok(())
 }

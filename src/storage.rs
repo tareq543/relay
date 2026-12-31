@@ -68,18 +68,18 @@ pub(crate) fn session_file(id: &str) -> Result<PathBuf> {
     Ok(file()?.with_file_name("sessions").join(format!("{id}.bin")))
 }
 
+pub(crate) fn dir() -> Result<PathBuf> {
+    Ok(PathBuf::from(env::var_os("LOCALAPPDATA").context("Missing LocalAppData")?).join("Relay"))
+}
 fn file() -> Result<PathBuf> {
-    Ok(
-        PathBuf::from(env::var_os("LOCALAPPDATA").context("Missing LocalAppData")?)
-            .join("Relay/vault.bin"),
-    )
+    Ok(dir()?.join("vault.bin"))
 }
 pub fn load() -> Result<Config> {
     let path = file()?;
     if !path.try_exists()? {
         return Ok(Config::new());
     }
-    let mut c: Config = serde_json::from_slice(&protect(&mut fs::read(path)?, false)?)?;
+    let mut c: Config = load_private(&path).context("Could not open the Relay vault")?;
     c.retain(|p, _| PROVIDERS.contains(&p.as_str()));
     for (p, pool) in &mut c {
         pool.models.retain(|m| !retired_model(p, m));
@@ -121,7 +121,8 @@ fn register(path: &Path, c: &Config) -> Result<()> {
         Some(body) => (true, body),
         None => (false, original.as_slice()),
     };
-    let mut settings: Value = serde_json::from_slice(body)?;
+    let mut settings: Value = serde_json::from_slice(body).context("Invalid T3 settings JSON")?;
+    ensure!(settings.is_object(), "Unexpected T3 settings format");
     let providers = &mut settings["providerInstances"];
     if providers.is_null() {
         *providers = json!({})
@@ -133,9 +134,7 @@ fn register(path: &Path, c: &Config) -> Result<()> {
         && slot["displayName"] == "Relay" && slot["config"]["source"] == "local"
         && slot["config"]["commandArgs"] == json!(["acp"])),
         "The Relay provider slot belongs to a different provider");
-    let models: Vec<_> = c.iter().flat_map(|(p, b)| b.models.iter()
-        .filter(move |id| !retired_model(p, id))
-        .map(move |id| format!("{p}/{id}"))).collect();
+    let models = enabled_model_ids(c);
     if slot.is_null() && models.is_empty() { return Ok(()); }
     if slot.is_null() {
         *slot = json!({"driver":"acpRegistry","displayName":"Relay","config":{"source":"local","commandPath":exe,"commandArgs":["acp"]}});
@@ -232,6 +231,30 @@ mod tests {
         // Saving again over existing BOM file still works.
         register(&f, &c).unwrap();
         fs::remove_file(f).unwrap();
+        fs::remove_file(path.join("settings.pre-relay.json")).unwrap();
+        fs::remove_dir(path).unwrap();
+    }
+    #[test]
+    fn disabled_slot_keeps_no_models() {
+        let path = env::temp_dir().join(format!("relay-off-test-{}", std::process::id()));
+        fs::create_dir_all(&path).unwrap();
+        let f = path.join("settings.json");
+        fs::write(&f, r#"{"providerInstances":{"acpRegistry_relay":{"driver":"acpRegistry","displayName":"Relay","config":{"source":"local","commandPath":"old.exe","commandArgs":["acp"]},"enabled":true,"config2":{}}}}"#).unwrap();
+        let mut c = Config::new();
+        c.insert(
+            "Google".into(),
+            Pool {
+                keys: vec!["private-example".into()],
+                models: vec!["gemini-helium".into()],
+                ..Default::default()
+            },
+        );
+        c.get_mut("Google").unwrap().disabled = true;
+        register(&f, &c).unwrap();
+        let v: Value = serde_json::from_slice(&fs::read(&f).unwrap()).unwrap();
+        assert_eq!(v["providerInstances"]["acpRegistry_relay"]["enabled"], false);
+        assert!(v["providerInstances"]["acpRegistry_relay"]["config"]["customModels"].as_array().unwrap().is_empty());
+        fs::remove_file(&f).unwrap();
         fs::remove_file(path.join("settings.pre-relay.json")).unwrap();
         fs::remove_dir(path).unwrap();
     }

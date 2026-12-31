@@ -1692,6 +1692,9 @@ mod tests {
         assert!(is_usage_limit_error("You have reached your usage limit for today"));
         assert!(is_usage_limit_error("HTTP 429 Too Many Requests"));
         assert!(is_usage_limit_error("error: insufficient_quota"));
+        assert!(is_usage_limit_error(
+            "Internal error: Free usage limit reached. Connect a provider or subscribe to OpenCode Go to keep going, or switch models. [{\"service\":\"session\",\"errorName\":\"provider.free-limit\",\"status\":429}]"
+        ));
         assert!(!is_usage_limit_error("model not found"));
         assert!(!is_usage_limit_error("401 unauthorized"));
     }

@@ -91,6 +91,7 @@ try {
  $hello=Invoke-RelayTest 'initialize' @{protocolVersion=1;clientCapabilities=@{}}
  if($hello.result.protocolVersion -ne 1){throw "Handshake failed"}
  if(!$hello.result.agentInfo.version){throw "Agent version missing"}
+ if($hello.result.agentCapabilities.promptCapabilities.image -ne $true){throw "Image prompts were not advertised"}
  if($null -eq $hello.result.agentCapabilities.sessionCapabilities.resume){throw "Session resume was not advertised"}
  $session=(Invoke-RelayTest 'session/new' @{cwd=$workspace;mcpServers=@()}).result
  if($session.models.availableModels.Count -ne $models.Count){throw "Missing models"}
@@ -138,11 +139,36 @@ try {
  $null=Invoke-RelayTest 'session/set_model' @{sessionId=$session.sessionId;modelId='Google/unselected'}
  if($script:lastCommands -notcontains 'concise' -or $script:lastCommands -contains 'relay-smoke-skill'){throw "Resumed session did not refresh skill toggles"}
  Stop-RelayTest
- 'ACP handshake, model selection, skills, /usage-limit, shutdown and session resume passed'
+
+ [IO.File]::WriteAllText("$vault\vault.bin", 'invalid vault')
+ Start-RelayTest
+ $hello=Invoke-RelayTest 'initialize' @{protocolVersion=1;clientCapabilities=@{}}
+ if($hello.result.protocolVersion -ne 1){throw "Could not initialize with an unreadable vault"}
+ $failed=Invoke-RelayTest 'session/new' @{cwd=$workspace;mcpServers=@()}
+ if($failed.error.message -notmatch 'Could not open the Relay vault'){throw "Missing vault error"}
+ [IO.File]::WriteAllBytes("$vault\vault.bin",$blob)
+ $recovered=Invoke-RelayTest 'session/resume' @{sessionId=$session.sessionId;cwd=$workspace;mcpServers=@()}
+ if($recovered.result.models.currentModelId -ne "Google/$($models.Google)"){throw "Relay did not recover after fixing its configuration"}
+ $pools.Google.disabled=$true
+ $disabledConfig=$pools | ConvertTo-Json -Depth 4 -Compress
+ $disabledBlob=[Security.Cryptography.ProtectedData]::Protect([Text.Encoding]::UTF8.GetBytes($disabledConfig),$null,'CurrentUser')
+ [IO.File]::WriteAllBytes("$vault\vault.bin",$disabledBlob)
+ $blocked=Invoke-RelayTest 'session/prompt' @{sessionId=$session.sessionId;prompt=@()}
+ if($blocked.error.message -notmatch 'no longer enabled'){throw "An existing session still accepts prompts for a disabled provider"}
+ $available=Invoke-RelayTest 'session/new' @{cwd=$workspace;mcpServers=@()}
+ $otherSession=$available.result.sessionId
+ if($available.result.models.availableModels.Count -ne ($models.Count - 1) -or
+    $available.result.models.availableModels.modelId -contains "Google/$($models.Google)"){throw "Disabling Google changed the wrong models"}
+ [IO.File]::WriteAllBytes("$vault\vault.bin",$blob)
+ $restored=Invoke-RelayTest 'session/set_model' @{sessionId=$otherSession;modelId="Google/$($models.Google)"}
+ if($restored.error){throw "Reactivating Google did not restore its model"}
+ Stop-RelayTest
+ 'ACP handshake, model selection, skills, shutdown, session resume and configuration recovery passed'
 } finally {
  if($agent -and !$agent.HasExited){$agent.Kill()}
  Remove-Item -LiteralPath "$vault\vault.bin" -ErrorAction SilentlyContinue
  Remove-Item -LiteralPath "$vault\skills.json" -ErrorAction SilentlyContinue
+ if($otherSession){Remove-Item -LiteralPath "$vault\sessions\$otherSession.bin" -ErrorAction SilentlyContinue}
  if($session.sessionId){
   Remove-Item -LiteralPath "$vault\sessions\$($session.sessionId).bin" -ErrorAction SilentlyContinue
  }

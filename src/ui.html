@@ -12,6 +12,13 @@ button{cursor:pointer;padding:8px 12px}button:hover{background:#222225}button:di
 .side-btn{width:100%;display:flex;align-items:center;gap:11px;margin-bottom:4px;height:41px;color:#bcbcc3;text-align:left}
 .side-btn.on{background:#28282b;color:white}.side-btn b{margin-left:auto;font-size:12px;color:#bcbcc4;font-weight:500}
 #skills-group{margin-bottom:14px}
+.mode-tabs{display:flex;gap:2px;background:#171719;border:1px solid #2a2a2e;border-radius:10px;padding:3px;margin:0 4px 18px}
+.mode-tabs button{flex:1;padding:7px 6px;font-size:12.5px;color:#bcbcc3;border-radius:7px;text-align:center;white-space:nowrap}
+.mode-tabs button.on{background:#2a2a2e;color:#fff}
+#models-nav,#keys-nav{display:flex;flex-direction:column;min-height:0;overflow-y:auto;scrollbar-width:thin}
+#models-nav nav,#keys-nav nav{overflow:visible;flex:none}
+.section-gap{margin-top:18px}
+.nav-empty{font-size:12px;color:#77777f;padding:6px 12px;line-height:1.5}
 nav{overflow-y:auto;min-height:0;scrollbar-width:thin}nav button{width:100%;display:flex;align-items:center;gap:11px;margin-bottom:4px;height:43px;color:#bcbcc3;text-align:left}
 nav button.on{background:#28282b;color:white}nav b{margin-left:auto;font-size:12px;color:#bcbcc4;font-weight:500}
 .ico{width:21px;text-align:center;font:600 18px 'Segoe UI'}aside section{margin-top:auto;padding:12px;color:#aaaab2;font-size:12px;line-height:1.7}
@@ -40,6 +47,8 @@ footer{padding:17px 30px;border-top:1px solid #252527;background:#0e0e10;font-si
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}.badge{font-size:11px;border-radius:999px;padding:2px 8px;background:#27272c;color:#c9c9d2}
 .badge.on{background:#1c3a2a;color:#9be3b7}.badge.out{background:#3a2620;color:#ffb49e}.badge.accent{background:#232844;color:#b8c6ff}
 .usage-title{font-size:12px;font-weight:600;color:#c8c8d2;margin:12px 0 4px}.usage-line{font-size:12px;color:#9b9ba5;line-height:1.6;overflow-wrap:anywhere}
+.agy-quota{background:#17171d;border:1px solid #2b2b35;border-radius:8px;margin-top:10px;padding:4px 12px 10px}
+.agy-quota progress{display:block;width:100%;height:7px;margin:4px 0 8px;accent-color:#a28ce6}
 .cli-actions{margin:12px 0 0}.cli-actions button{background:#29292e;font-size:13px}
 .skill-bar{display:flex;align-items:center;gap:10px;border:1px solid #2c2c30;border-radius:10px;background:#121214;padding:10px 12px;margin:8px 0;flex-wrap:wrap}
 .skill-bar select{flex:1;min-width:190px}
@@ -85,12 +94,38 @@ footer{padding:17px 30px;border-top:1px solid #252527;background:#0e0e10;font-si
 .bubble-actions .spacer{flex:1}
 .primary-btn{background:#f2f2f4;color:#121216;font-weight:600}.primary-btn:hover{background:#d6d7dc}
 .danger-btn{color:#ffb49e}.danger-btn:hover{background:#34201c}
+.danger-solid{background:#5b2520;color:#ffd6cf;font-weight:600}.danger-solid:hover{background:#74302a}
+.keys-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 6px}
+.keys-actions .mini-note{margin:0}
+.provider-actions{display:flex;align-items:center;gap:8px}
 .mini-note{font-size:12px;color:#8f8f9b;margin:4px 0 10px;line-height:1.5}
+.page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.page-head p{margin-bottom:18px}
+.page-head .badge{margin-top:7px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;padding:5px 11px;font-size:12px}
+.page-head .badge .dot{margin:0}
 </style>
-<aside><div class="brand"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round"><path d="M3 22 12 7h8L9 25M16 25 26 8M23 25l6-10"/></svg>Relay</div>
-<div id="skills-group"><small>SETTINGS</small><button class="side-btn" id="skills-nav"><span class="ico" style="color:#b8c6ff">/</span><span>Skills</span><b id="skills-count"></b></button></div>
-<small>PROVIDERS</small><nav></nav><section><span class="dot"></span>Runs on demand<br>Keys protected by Windows</section></aside>
-<main><article><h1></h1><p id="intro"></p>
+<aside><div class="brand">
+ <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round">
+  <path d="M5 20l5.5-10M11 26l11-20M22 22l4.5-8"/>
+ </svg>Relay
+</div>
+<div class="mode-tabs" role="tablist" aria-label="Provider lists">
+ <button id="tab-models" role="tab" aria-selected="true">Models</button>
+ <button id="tab-keys" role="tab" aria-selected="false">API Keys</button>
+</div>
+<div id="skills-group"><small>SETTINGS</small><button class="side-btn" id="settings-nav"><span class="ico" aria-hidden="true">⚙</span><span>Settings</span></button><button class="side-btn" id="skills-nav"><span class="ico" style="color:#b8c6ff">/</span><span>Skills</span><b id="skills-count"></b></button></div>
+<div id="models-nav"><small>ACTIVE PROVIDERS</small><nav id="nav-active"></nav><div id="nav-active-empty" class="nav-empty" hidden>No active providers. Enable one in Settings or add an API key.</div></div>
+<div id="keys-nav" hidden><small>WITH API KEY - A-Z</small><nav id="nav-with-keys"></nav><small class="section-gap">UNUSED</small><nav id="nav-unused"></nav></div>
+<section><span class="dot"></span>Runs on demand<br>Keys protected by Windows</section></aside>
+<main><article><div class="page-head"><div><h1></h1><p id="intro"></p></div><div class="provider-actions"><span id="provider-badge" class="badge on" hidden></span><button id="provider-toggle" class="secondary" hidden></button></div></div>
+<div id="settings-page" hidden>
+ <header><h2>Providers</h2></header>
+ <p class="cli-note">Disabled providers skip model discovery. Save to apply their status in T3 Code. Keys and model selections are kept.</p>
+ <div id="provider-settings"></div>
+ <hr>
+ <header><h2>API keys</h2></header>
+ <div class="keys-actions"><span id="keys-total" class="mini-note"></span><button class="secondary danger-btn" id="delete-all-keys">Delete all keys</button></div>
+</div>
 <div id="skills-page" hidden>
  <header><h2>Default skill for all models</h2></header>
  <p class="cli-note">Applied automatically to every new session across all providers unless excluded below or overridden by a provider or model default.</p>
@@ -112,41 +147,54 @@ footer{padding:17px 30px;border-top:1px solid #252527;background:#0e0e10;font-si
  <p class="cli-note">Set a provider default (with exceptions) or a single-model default (no exceptions needed) inside each provider tab.</p>
  <div id="overrides-list"></div>
 </div>
-<div id="provider-page">
- <div id="opencode-panel" class="cli-panel" hidden>
-  <header><h2>OpenCode accounts</h2><button class="secondary" id="oc-refresh">↻ &nbsp; Refresh</button></header>
-  <p class="cli-note">Relay uses the sign-in stored by your installed OpenCode CLI. When an account runs out of usage, Relay remembers which account ran out and continues with the freshest remaining account automatically. The active account is switched in OpenCode itself.</p>
-  <div id="oc-list"></div>
-  <div id="oc-usage"></div>
-  <div class="cli-actions"><button class="secondary" id="oc-reset">Reset exhausted-account memory</button></div>
+<div id="models-empty" class="empty-box" hidden>
+ <p style="margin:0 0 12px">Enable a provider in Settings or add an API key, then choose its models and skills here.</p>
+ <button class="secondary" id="empty-go-keys">Open API Keys</button>
+</div>
+<div id="provider-page" hidden>
+ <div id="models-page">
+  <header><h2>Models in T3 Code</h2><button class="secondary" id="refresh">↻ &nbsp; Refresh</button></header>
+  <label id="free-toggle"><input type="checkbox" id="free-only" checked disabled> Free-tier models only</label>
+  <p id="filter-description"></p>
+  <div id="list"></div><div id="hint"></div>
   <hr>
- </div>
- <div id="agy-panel" class="cli-panel" hidden>
-  <header><h2>Antigravity account</h2><button class="secondary" id="agy-refresh">↻ &nbsp; Refresh</button></header>
-  <p class="cli-note">Relay runs Antigravity through your installed agy CLI. Re-authenticate signs out, starts Google sign-in, opens the sign-in page in your browser, and shows a bubble here for the authorization code. In T3 Code, use <code>/usage-limit</code> with any Antigravity model to check remaining usage.</p>
-  <div id="agy-status"></div>
-  <div class="cli-actions"><button class="secondary" id="agy-login">Re-authenticate</button></div>
-  <hr>
- </div>
- <div id="credentials"><header><h2>API keys</h2></header><p>Relay tries keys in order and keeps the same model and provider.</p>
-  <div id="keys"></div>
-  <form id="key-form"><input type="password" autocomplete="off" spellcheck="false" aria-label="API key" placeholder="Paste an API key" required><button>＋ Add key</button></form>
-  <hr>
- </div>
- <div id="provider-skill-panel">
-  <header><h2 id="provider-skill-heading">Default skill</h2></header>
-  <p class="cli-note">Choose a default skill for this provider's models on new sessions, or leave it inheriting the global default. Click Exceptions to exclude specific models from this provider's default.</p>
-  <div class="skill-bar">
-   <select id="provider-skill-select" aria-label="Provider default skill"></select>
-   <button class="secondary" id="provider-exempt-btn">Exceptions</button>
+  <div id="provider-skill-panel">
+   <header><h2 id="provider-skill-heading">Default skill</h2></header>
+   <p class="cli-note">Choose a default skill for this provider's models on new sessions, or leave it inheriting the global default. Click Exceptions to exclude specific models from this provider's default.</p>
+   <div class="skill-bar">
+    <select id="provider-skill-select" aria-label="Provider default skill"></select>
+    <button class="secondary" id="provider-exempt-btn">Exceptions</button>
+   </div>
+   <div id="provider-skill-summary" class="mini-note"></div>
   </div>
-  <div id="provider-skill-summary" class="mini-note"></div>
-  <hr>
  </div>
- <header><h2>Models in T3 Code</h2><button class="secondary" id="refresh">↻ &nbsp; Refresh</button></header>
- <label id="free-toggle"><input type="checkbox" id="free-only" checked disabled> Free-tier models only</label>
- <p id="filter-description"></p>
- <div id="list"></div><div id="hint"></div>
+ <div id="keys-page" hidden>
+  <div id="opencode-panel" class="cli-panel" hidden>
+   <header><h2>OpenCode accounts</h2><button class="secondary" id="oc-refresh">↻ &nbsp; Refresh</button></header>
+   <p class="cli-note">Relay uses the sign-in stored by your installed OpenCode CLI. When an account runs out of usage, Relay remembers which account ran out and continues with the freshest remaining account automatically. The active account is switched in OpenCode itself.</p>
+   <div id="oc-list"></div>
+   <div id="oc-usage"></div>
+   <div class="cli-actions"><button class="secondary" id="oc-reset">Reset exhausted-account memory</button></div>
+   <hr>
+  </div>
+  <div id="agy-panel" class="cli-panel" hidden>
+   <header><h2>Antigravity account</h2><button class="secondary" id="agy-refresh">↻ &nbsp; Refresh</button></header>
+   <p class="cli-note">View remaining usage here, or send <code>/usage-limit</code> in T3 Code with an Antigravity model selected under Relay. Re-authenticate starts Google sign-in and opens the authorization code prompt here.</p>
+   <div id="agy-status"></div>
+   <div class="cli-actions"><button class="secondary" id="agy-login">Re-authenticate</button></div>
+   <hr>
+  </div>
+  <div id="credentials"><header><h2>API keys</h2></header><p id="keys-help">Relay tries keys in order and keeps the same model and provider.</p>
+   <div id="keys"></div>
+   <form id="key-form"><input type="password" autocomplete="off" spellcheck="false" aria-label="API key" placeholder="Paste an API key" required><button>＋ Add key</button></form>
+   <hr>
+  </div>
+  <div id="keys-nokey" hidden>
+   <header><h2>API keys</h2></header>
+   <p id="keys-nokey-text"></p>
+   <hr>
+  </div>
+ </div>
 </div>
 </article>
 <footer><span id="status">Opening vault…</span><button disabled id="save">Save to T3 Code</button></footer></main>
@@ -202,6 +250,18 @@ footer{padding:17px 30px;border-top:1px solid #252527;background:#0e0e10;font-si
  </div>
 </div>
 
+<div id="confirm-overlay" class="overlay" hidden>
+ <div class="bubble" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-msg">
+  <h2 id="confirm-title"></h2>
+  <p id="confirm-msg"></p>
+  <div class="bubble-actions">
+   <span class="spacer"></span>
+   <button class="secondary" id="confirm-cancel">Cancel</button>
+   <button class="danger-solid" id="confirm-ok">Confirm</button>
+  </div>
+ </div>
+</div>
+
 <script>
 const $=x=>document.querySelector(x), providers={
  Google:['\u2726','#89b5ff','Gemini API  Google AI Studio'],
@@ -222,10 +282,11 @@ const $=x=>document.querySelector(x), providers={
  'Antigravity':['\u25b3','#ffcb8a','Antigravity CLI | Uses your installed agy sign-in']
 }
 const SKILLS_TAB='__skills__'
-let seq=0, callbacks={},config={},active='Google',catalog={},busy={},errors={},dirty=false,rev=0,free={},curated=[],cli=[]
+let seq=0, callbacks={},config={},active='Google',tab='models',catalog={},busy={},errors={},dirty=false,rev=0,free={},curated=[],cli=[]
+const ALL_PROVIDERS=Object.keys(providers)
 let ocState=null,agyState=null,loginState={phase:'idle',bubble:false},ocBusy=false,agyBusy=false,authBusy=false
 let skillStore={skills:[],global:{default_skill:null,exempt_providers:[],exempt_models:[]},providers:{},models:{},disabled_external:[],external:[]}
-let editingSkillIndex=-1, exemptContext=null
+let editingSkillIndex=-1, exemptContext=null, confirmAction=null
 
 function emptySkillStore(){return {skills:[],global:{default_skill:null,exempt_providers:[],exempt_models:[]},providers:{},models:{},disabled_external:[],external:[]}}
 function normalizeSkillStore(s){
@@ -305,30 +366,101 @@ function fillSkillOptions(select,placeholder,selected){
 }
 
 function receive({id,response}){callbacks[id]?.(response);delete callbacks[id]}
-function rpc(action,args={}){return new Promise(done=>{callbacks[++seq]=done;window.ipc.postMessage(JSON.stringify({action,id:seq,...args}))})}
+function rpc(action,args={}){
+ return new Promise(done=>{
+  const id=++seq
+  callbacks[id]=done
+  const enabled=providerEnabled(action.startsWith('opencode_')?'OpenCode':'Antigravity')
+  try{window.ipc.postMessage(JSON.stringify({action,id,enabled,...args}))}
+  catch{receive({id,response:{error:'Could not contact Relay. Close and reopen the window.'}})}
+ })
+}
 function node(parent,type,text,click){let el=document.createElement(type);el.textContent=text;if(click)el.onclick=click;parent.append(el);return el}
 function statusMsg(t,err=false){$('#status').textContent=t;$('#status').className=err?'bad':''}
 function update(){dirty=true;rev++;summary();nav()}
 function summary(){
- let n=Object.values(config).reduce((s,v)=>s+v.models.length,0)
+ let n=Object.values(config).reduce((s,v)=>s+(v.disabled?0:v.models.length),0)
  let sk=enabledSkillCount(),off=disabledExternalCount()
- let text=n+' model'+(n===1?'':'s')+' selected'
+ let text=n+' active model'+(n===1?'':'s')
  if(sk)text+='  ·  '+sk+' skill'+(sk===1?'':'s')
  if(off)text+=' ('+off+' off)'
  if(dirty)text+='  ·  Unsaved changes'
  statusMsg(text)
 }
-function nav(){
- $('#skills-nav').className='side-btn'+(active===SKILLS_TAB?' on':'')
- $('#skills-count').textContent=enabledSkillCount()||''
- let n=$('nav'),scroll=n.scrollTop;n.replaceChildren()
- for(let [p,[icon,col]] of Object.entries(providers)){
-  let b=node(n,'button','',()=>{active=p;$('#key-form').reset();render();$('article').scrollTop=0;if((p==='Ollama'||(cli.includes(p)&&!catalog[p]))&&!busy[p])fetchList(p)})
-  b.className=p===active?'on':'';let i=node(b,'span',icon);i.className='ico';i.style.color=col;node(b,'span',p);node(b,'b',config[p].models.length||'')
+function providerEnabled(p){return !!config[p]&&!config[p].disabled}
+function labelProviderToggle(button,p){
+ button.textContent=providerEnabled(p)?'Deactivate':'Activate'
+ button.setAttribute('aria-label',button.textContent+' '+p)
+}
+function keyTotals(){
+ let keys=0,ps=0
+ for(let p in providers){let n=config[p]?config[p].keys.length:0;if(n){keys+=n;ps++}}
+ return {keys,providers:ps}
+}
+function fetchAll(){for(let p in providers)fetchList(p)}
+function toggleProvider(p){
+ config[p].disabled=providerEnabled(p)
+ busy[p]=0
+ update();render()
+ if(providerEnabled(p))fetchList(p)
+}
+function noKeyProvider(p){return p==='Ollama'||cli.includes(p)}
+function hasKey(p){return !!(config[p]&&config[p].keys&&config[p].keys.length)}
+function hasProviderAccess(p){return hasKey(p)||noKeyProvider(p)}
+function isActiveProvider(p){return providerEnabled(p)&&hasProviderAccess(p)}
+function sortProviders(list){return [...list].sort((a,b)=>a.localeCompare(b))}
+function activeProviders(){return sortProviders(ALL_PROVIDERS.filter(isActiveProvider))}
+function unusedProviders(){return sortProviders(ALL_PROVIDERS.filter(p=>!hasProviderAccess(p)))}
+function fillNav(n,list,mode){
+ let scroll=n.scrollTop;n.replaceChildren()
+ for(let p of list){
+  let [icon,col]=providers[p]
+  let b=node(n,'button','',()=>{openProvider(p);if((p==='Ollama'||(cli.includes(p)&&!catalog[p]))&&!busy[p])fetchList(p)})
+  b.className=active===p&&tab!=='settings'?'on':'';b.title=providerEnabled(p)?p:p+' (disabled)'
+  let i=node(b,'span',icon);i.className='ico';i.style.color=col;node(b,'span',p)
+  let count=mode==='models'?(config[p]?config[p].models.length:0):(config[p]?config[p].keys.length:0)
+  node(b,'b',count||'')
  }
  n.scrollTop=scroll
 }
-$('#skills-nav').onclick=()=>{active=SKILLS_TAB;render();$('article').scrollTop=0}
+function nav(){
+ let keysTab=tab==='keys'
+ $('#tab-models').className=keysTab?'':'on'
+ $('#tab-keys').className=keysTab?'on':''
+ $('#tab-models').setAttribute('aria-selected',String(!keysTab))
+ $('#tab-keys').setAttribute('aria-selected',String(keysTab))
+ $('#skills-nav').className='side-btn'+(tab==='models'&&active===SKILLS_TAB?' on':'')
+ $('#settings-nav').className='side-btn'+(tab==='settings'?' on':'')
+ $('#skills-count').textContent=enabledSkillCount()||''
+ $('#models-nav').hidden=keysTab
+ $('#keys-nav').hidden=!keysTab
+ if(!keysTab){
+  let act=activeProviders()
+  $('#nav-active-empty').hidden=!!act.length
+  fillNav($('#nav-active'),act,'models')
+ }else{
+  fillNav($('#nav-with-keys'),sortProviders(ALL_PROVIDERS.filter(hasProviderAccess)),'keys')
+  fillNav($('#nav-unused'),unusedProviders(),'keys')
+ }
+}
+function openProvider(p){
+ if(!providers[p])return
+ active=p
+ if(tab!=='keys')tab=isActiveProvider(p)?'models':'keys'
+ $('#key-form').reset();render();$('article').scrollTop=0
+}
+function setTab(next){
+ if(!loaded)return
+ tab=next
+ if(tab==='models'&&!isActiveProvider(active))active=activeProviders()[0]||null
+ if(tab==='keys'&&!providers[active])active=sortProviders(ALL_PROVIDERS)[0]
+ render();$('article').scrollTop=0
+}
+$('#tab-models').onclick=()=>setTab('models')
+$('#tab-keys').onclick=()=>setTab('keys')
+$('#empty-go-keys').onclick=()=>setTab('keys')
+$('#skills-nav').onclick=()=>{if(!loaded)return;tab='models';active=SKILLS_TAB;render();$('article').scrollTop=0}
+$('#settings-nav').onclick=()=>{if(loaded)setTab('settings')}
 
 function renderSkillsPage(){
  $('h1').textContent='Skills'
@@ -449,7 +581,7 @@ function renderSkillsPage(){
    let info=node(row,'div','')
    node(info,'strong',r.title)
    node(info,'span',' — '+r.detail).style.color='#9b9ba6'
-   let jump=node(row,'button','Open '+r.provider,()=>{if(providers[r.provider]){active=r.provider;render();$('article').scrollTop=0}})
+   let jump=node(row,'button','Open '+r.provider,()=>openProvider(r.provider))
    jump.className='secondary'
   }
  }
@@ -638,26 +770,28 @@ $('#exempt-clear').onclick=()=>{
 $('#exempt-done').onclick=()=>{$('#exempt-overlay').hidden=true;exemptContext=null}
 window.addEventListener('keydown',e=>{
  if(e.key==='Escape'){
-  if(!$('#skill-overlay').hidden)closeSkillModal()
+  if(!$('#confirm-overlay').hidden)closeConfirm()
+  else if(!$('#skill-overlay').hidden)closeSkillModal()
   else if(!$('#exempt-overlay').hidden){$('#exempt-overlay').hidden=true;exemptContext=null}
  }
 })
 
 async function fetchList(p,refresh=false){
+ if(!providerEnabled(p))return
  const keys=config[p].keys,isCli=cli.includes(p);if(!isCli&&!keys.length&&p!=='Ollama')return
  const ticket=busy[p]=++seq;errors[p]='';if(active===p)models()
- let r=await rpc('fetch',{provider:p,pool:config[p],refresh:!!refresh});if(busy[p]!==ticket)return
+ let r=await rpc('fetch',{provider:p,pool:config[p],refresh:!!refresh});if(!providerEnabled(p)||busy[p]!==ticket)return
  busy[p]=0;errors[p]=r.error||'';if(!r.error)catalog[p]=r.value
  if(active===p)models()
 }
 function models(){
  if(active===SKILLS_TAB)return
- let p=active,c=config[p],list=$('#list'),isCli=cli.includes(p);list.replaceChildren()
+ let p=active,c=config[p],list=$('#list'),isCli=cli.includes(p),enabled=providerEnabled(p);list.replaceChildren()
  $('#free-toggle').style.display=p==='TokenRouter'||curated.includes(p)||isCli?'none':''
  $('#free-only').checked=!c.include_paid
  $('#filter-description').textContent=curated.includes(p)?'Preset free-tier models. Your key and access are checked on first use.':isCli?(p==='OpenCode'?'Models discovered from the installed OpenCode CLI and its signed-in accounts. Use Refresh to check again.':'Models discovered from the installed Antigravity CLI. Use Refresh to check again.'):c.include_paid?'Showing the provider catalog. Some models may incur charges.':p==='TokenRouter'?'DeepSeek V4.1 Flash 1214 Free is the only available selection.':'Showing known free-tier models.'
  $('#refresh').hidden=curated.includes(p)
- $('#refresh').disabled=((!c.keys.length&&p!=='Ollama'&&!isCli)||!!busy[p])
+ $('#refresh').disabled=!enabled||((!c.keys.length&&p!=='Ollama'&&!isCli)||!!busy[p])
  let ids=[...new Set([...(catalog[p]||[]),...c.models])]
  for(let m of ids){
   let full=p+'/'+m
@@ -690,34 +824,104 @@ function models(){
    row.append(sel)
   }
  }
- if(!ids.length)node(list,'div',isCli?(busy[p]?'Checking the '+p+' CLI…':errors[p]?'Could not load '+p+' models.':'No '+p+' models returned.'):p==='DeepSeek'&&!c.include_paid?'Direct DeepSeek has no verified free API models. Try TokenRouter.':!c.keys.length&&p!=='Ollama'?'Add a key to discover available models.':busy[p]?'Fetching models…':errors[p]?'Could not fetch models.':c.include_paid?'No models returned.':p==='Ollama'?'No supported local models found. Try ollama pull qwen3:8b.':'No supported free models returned.').id='empty'
- $('#hint').textContent=errors[p]|| (busy[p]?'Checking catalog…':'');$('#hint').className=errors[p]?'bad':''
+ if(!ids.length)node(list,'div',!enabled?'Activate this provider to fetch models.':isCli?(busy[p]?'Checking the '+p+' CLI…':errors[p]?'Could not load '+p+' models.':'No '+p+' models returned.'):p==='DeepSeek'&&!c.include_paid?'Direct DeepSeek has no verified free API models. Try TokenRouter.':!c.keys.length&&p!=='Ollama'?'Add a key to discover available models.':busy[p]?'Fetching models…':errors[p]?'Could not fetch models.':c.include_paid?'No models returned.':p==='Ollama'?'No supported local models found. Try ollama pull qwen3:8b.':'No supported free models returned.').id='empty'
+ $('#hint').textContent=enabled?(errors[p]||(busy[p]?'Checking catalog…':'')):'';$('#hint').className=errors[p]&&enabled?'bad':''
+}
+function renderSettings(){
+ const list=$('#provider-settings');list.replaceChildren()
+ for(const p of sortProviders(ALL_PROVIDERS)){
+  const row=node(list,'div','');row.className='acct'
+  const info=node(row,'div','');info.className='acct-info'
+  node(info,'strong',p)
+  const state=node(info,'span',providerEnabled(p)?'Enabled':'Disabled')
+  state.className='badge '+(providerEnabled(p)?'on':'out')
+  const button=node(row,'button','',()=>toggleProvider(p));button.className='secondary'
+  labelProviderToggle(button,p)
+ }
+ const totals=keyTotals()
+ $('#keys-total').textContent=totals.keys?totals.keys+' key'+(totals.keys===1?'':'s')+' across '+totals.providers+' provider'+(totals.providers===1?'':'s'):'No API keys saved'
+ $('#delete-all-keys').disabled=!totals.keys
 }
 function render(){
  nav()
+ $('#provider-badge').hidden=true
+ $('#provider-toggle').hidden=true
+ $('#settings-page').hidden=tab!=='settings'
+ if(tab==='settings'){
+  $('#skills-page').hidden=true
+  $('#provider-page').hidden=true
+  $('#models-empty').hidden=true
+  $('h1').textContent='Settings';$('#intro').textContent=''
+  renderSettings();return
+ }
  if(active===SKILLS_TAB){
   $('#skills-page').hidden=false
   $('#provider-page').hidden=true
+  $('#models-empty').hidden=true
   renderSkillsPage()
   return
  }
  $('#skills-page').hidden=true
+ let modelTab=tab==='models'
+ if(modelTab){
+  let act=activeProviders()
+  if(!act.includes(active)){active=act[0]||null;nav()}
+  if(!active){
+   $('#provider-page').hidden=true
+   $('#models-empty').hidden=false
+   $('h1').textContent='Models'
+   $('#intro').textContent=''
+   return
+  }
+ }else if(!providers[active]){
+  active=sortProviders(ALL_PROVIDERS)[0];nav()
+ }
+ $('#models-empty').hidden=true
  $('#provider-page').hidden=false
- let p=active,c=config[p];$('h1').textContent=p;$('#intro').textContent=providers[p][2]
- $('#credentials').hidden=p==='Ollama'||cli.includes(p)
+ $('#models-page').hidden=!modelTab
+ $('#keys-page').hidden=modelTab
+ let p=active,c=config[p],enabled=providerEnabled(p);$('h1').textContent=p;$('#intro').textContent=providers[p][2]
+ const toggle=$('#provider-toggle');toggle.hidden=false;labelProviderToggle(toggle,p)
+ let badge=$('#provider-badge');badge.hidden=false;badge.replaceChildren()
+ if(!enabled){node(badge,'span','Disabled');badge.className='badge out'}
+ else if(modelTab){
+  if(hasKey(p)){
+   let d=node(badge,'span','');d.className='dot'
+   node(badge,'span',c.keys.length+' key'+(c.keys.length===1?'':'s')+' active');badge.className='badge on'
+  }else{node(badge,'span','No key needed');badge.className='badge on'}
+ }else if(isActiveProvider(p)){
+  let d=node(badge,'span','');d.className='dot'
+  node(badge,'span','In active list');badge.className='badge on'
+ }else{node(badge,'span','Unused');badge.className='badge'}
+ if(modelTab){
+  renderProviderSkillPanel()
+  models()
+  return
+ }
+ let noKey=noKeyProvider(p)
+ $('#credentials').hidden=noKey
+ $('#keys-nokey').hidden=!noKey
+ if(noKey)$('#keys-nokey-text').textContent=p==='Ollama'?'Ollama runs locally and needs no Relay API key. Select its models in the Models tab.':'Relay uses your installed '+p+' CLI sign-in for this provider. No Relay API key is needed; select its models in the Models tab.'
  $('#opencode-panel').hidden=p!=='OpenCode'
  $('#agy-panel').hidden=p!=='Antigravity'
- $('#key-form input').placeholder=p==='Cloudflare'?'Account ID:API token':'Paste an API key'
- $('#keys').replaceChildren()
- c.keys.forEach((k,i)=>{
-  let r=node($('#keys'),'div','');r.className='row';node(r,'code',String(i+1).padStart(2,'0')+'   •••••••• '+(k.length>8?k.slice(-4):''))
-  if(i)node(r,'button','↑',()=>{[c.keys[i-1],c.keys[i]]=[k,c.keys[i-1]];update();render();fetchList(p)}).title='Move up'
-  node(r,'button','×',()=>{c.keys.splice(i,1);busy[p]=0;errors[p]='';delete catalog[p];if(!c.keys.length)c.models=[];update();render();fetchList(p)}).title='Remove key'
- })
- renderProviderSkillPanel()
- models()
- if(p==='OpenCode')loadOpenCode()
- if(p==='Antigravity')loadAgy()
+ if(!noKey){
+  $('#keys-help').textContent='Relay tries keys in order and keeps the same model and provider. '+(enabled?'Add a key to list '+p+' in Models.':'Activate '+p+' to list it in Models once a key is saved.')
+  $('#key-form input').placeholder=p==='Cloudflare'?'Account ID:API token':'Paste '+p+' API key…'
+  $('#keys').replaceChildren()
+  c.keys.forEach((k,i)=>{
+   let r=node($('#keys'),'div','');r.className='row';node(r,'code',String(i+1).padStart(2,'0')+'   •••••••• '+(k.length>8?k.slice(-4):''))
+   if(i)node(r,'button','↑',()=>{[c.keys[i-1],c.keys[i]]=[k,c.keys[i-1]];update();render();fetchList(p)}).title='Move up'
+   node(r,'button','×',()=>{c.keys.splice(i,1);busy[p]=0;errors[p]='';delete catalog[p];if(!c.keys.length)c.models=[];update();render();fetchList(p)}).title='Remove key'
+  })
+ }
+ if(p==='OpenCode'){
+  if(enabled)loadOpenCode()
+  else{$('#oc-list').className='';$('#oc-list').textContent='Activate OpenCode to check accounts.';$('#oc-usage').replaceChildren()}
+ }
+ if(p==='Antigravity'){
+  if(enabled)loadAgy()
+  else{let box=$('#agy-status');box.replaceChildren();box.className='';node(box,'p','Activate Antigravity to check the account.')}
+ }
 }
 function formatUsage(v){
  try{
@@ -742,9 +946,9 @@ function formatUsage(v){
  }catch(e){return 'Usage data unavailable.'}
 }
 async function loadOpenCode(){
- if(ocBusy)return;ocBusy=true;$('#oc-list').className='';$('#oc-list').textContent='Loading OpenCode accounts…';$('#oc-usage').replaceChildren()
+ if(!providerEnabled('OpenCode')||ocBusy)return;ocBusy=true;$('#oc-list').className='';$('#oc-list').textContent='Loading OpenCode accounts…';$('#oc-usage').replaceChildren()
  let r=await rpc('opencode_accounts');ocBusy=false
- if(active!=='OpenCode')return
+ if(!providerEnabled('OpenCode')||active!=='OpenCode')return
  if(r.error){$('#oc-list').textContent=r.error;$('#oc-list').className='bad';return}
  ocState=r.value;drawOpenCode()
 }
@@ -779,9 +983,9 @@ function drawOpenCode(){
  }
 }
 async function loadAgy(){
- if(agyBusy)return;agyBusy=true;$('#agy-status').className='';$('#agy-status').textContent='Checking Antigravity…'
+ if(!providerEnabled('Antigravity')||agyBusy)return;agyBusy=true;$('#agy-status').className='';$('#agy-status').textContent='Checking Antigravity…'
  let r=await rpc('antigravity_status');agyBusy=false
- if(active!=='Antigravity')return
+ if(!providerEnabled('Antigravity')||active!=='Antigravity')return
  if(r.error){$('#agy-status').textContent=r.error;$('#agy-status').className='bad';return}
  agyState=r.value;if(agyState.login)setLogin(agyState.login);drawAgy()
 }
@@ -797,13 +1001,17 @@ function drawAgy(){
  if(state.status_error){let p=node(box,'p',state.status_error);p.className='bad'}
  let u=state.usage
  if(u&&Array.isArray(u.groups)&&u.groups.length){
+  let quota=node(box,'div','');quota.className='agy-quota'
   for(let g of u.groups){
-   let gt=node(box,'div',g.name||'Usage');gt.className='usage-title'
+   let gt=node(quota,'div',g.name||'Usage');gt.className='usage-title'
    for(let bk of (g.buckets||[])){
     let fraction=typeof bk.remaining_fraction==='number'?bk.remaining_fraction:1
     let pct=Math.max(0,Math.min(100,Math.round(fraction*100)))
-    let line=node(box,'div',(bk.name||'Limit')+': '+pct+'% remaining'+(bk.reset_time?' · resets '+new Date(bk.reset_time).toLocaleString():''))
+    let line=node(quota,'div',(bk.name||'Limit')+': '+pct+'% remaining'+(bk.reset_time?' · resets '+new Date(bk.reset_time).toLocaleString():''))
     line.className='usage-line'+(pct<=0?' bad':'')
+    let progress=node(quota,'progress','')
+    progress.max=100;progress.value=pct
+    progress.setAttribute('aria-label',(g.name||'Usage')+' remaining for '+(bk.name||'limit'))
    }
   }
  }else if(u&&u.text&&u.text.trim()){let l=node(box,'div',u.text.trim());l.className='usage-line'}
@@ -872,15 +1080,41 @@ $('#auth-form').onsubmit=async e=>{
  else if(r.value.phase==='error'||r.value.bubble){loadAgy()}
  else drawLogin()
 }
+function openConfirm(title,msg,okLabel,action){
+ confirmAction=action
+ $('#confirm-title').textContent=title
+ $('#confirm-msg').textContent=msg
+ $('#confirm-ok').textContent=okLabel
+ $('#confirm-overlay').hidden=false
+ $('#confirm-cancel').focus()
+}
+function closeConfirm(){confirmAction=null;$('#confirm-overlay').hidden=true}
+function deleteAllKeys(){
+ for(let p in providers){
+  let c=config[p];if(!c||noKeyProvider(p))continue
+  c.keys=[];c.models=[];busy[p]=0;errors[p]='';delete catalog[p]
+ }
+ update();render()
+}
+$('#confirm-cancel').onclick=closeConfirm
+$('#confirm-ok').onclick=()=>{let fn=confirmAction;closeConfirm();if(fn)fn()}
+$('#provider-toggle').onclick=()=>toggleProvider(active)
+$('#delete-all-keys').onclick=()=>openConfirm(
+ 'Delete all API keys?',
+ 'This removes every saved API key from all providers and clears their selected models. OpenCode and Antigravity sign-ins are not touched. Click Save to T3 Code to apply.',
+ 'Delete all keys',
+ deleteAllKeys)
 $('#save').onclick=async()=>{let version=rev;$('#save').disabled=true;let r=await rpc('save',{config,skills:skillStore});$('#save').disabled=false
  if(r.error)return statusMsg(r.error,true)
  if(version!==rev)return summary();dirty=false;statusMsg('Saved. Start a new Relay thread. Restart T3 Code if needed.')}
+let loaded=false
 rpc('load').then(r=>{if(r.error)return statusMsg(r.error,true)
  free=r.value.free;curated=r.value.curated||[];cli=r.value.cli||[]
  skillStore=normalizeSkillStore(r.value.skills)
  for(let p in providers)config[p]=r.value.config[p]||{keys:[],models:[],include_paid:false}
+ loaded=true
  $('#free-only').disabled=false
  $('#save').disabled=false;render();summary()
- for(let p in providers)if(p==='Ollama'||cli.includes(p)||config[p].keys.length)fetchList(p)
+ fetchAll()
 })
 </script></html>

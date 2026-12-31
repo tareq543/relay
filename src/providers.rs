@@ -12,8 +12,18 @@ pub struct Pool {
     pub models: Vec<String>,
     #[serde(default)]
     pub include_paid: bool,
+    #[serde(default)]
+    pub disabled: bool,
     #[serde(skip)]
     pub cooldown: BTreeMap<usize, Instant>,
+}
+pub fn enabled_model_ids(config: &Config) -> Vec<String> {
+    config.iter()
+        .filter(|(_, pool)| !pool.disabled)
+        .flat_map(|(provider, pool)| pool.models.iter()
+            .filter(move |model| !retired_model(provider, model))
+            .map(move |model| format!("{provider}/{model}")))
+        .collect()
 }
 pub const TOKEN: &str = "deepseek/deepseek-v4.1-flash-1214-free";
 pub const PROVIDERS: &[&str] = &[
