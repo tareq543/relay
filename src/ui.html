@@ -3,12 +3,16 @@
 <title>Relay</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#f3f3f5;background:#0a0a0b;font:14px 'Segoe UI Variable', 'Segoe UI',sans-serif;color-scheme:dark;display:grid;grid-template-columns:210px 1fr;height:100vh}
-aside{background:#101011;border-right:1px solid #232324;display:flex;flex-direction:column;padding:26px 14px 20px}
-.brand{display:flex;align-items:center;gap:11px;font-size:22px;letter-spacing:-1px;font-weight:600;margin:0 10px 40px}
-small{font-size:11px;color:#909095;font-weight:600;letter-spacing:1.35px;margin:0 12px 12px}
-button,input{font:inherit;color:inherit;background:none;border:0;border-radius:8px}
-button{cursor:pointer;padding:8px 12px}button:hover{background:#222225}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible{outline:2px solid #acbafc}
-nav button{width:100%;display:flex;align-items:center;gap:11px;margin-bottom:4px;height:43px;color:#bcbcc3;text-align:left}
+[hidden]{display:none!important}
+aside{min-height:0;background:#101011;border-right:1px solid #232324;display:flex;flex-direction:column;padding:26px 14px 20px}
+.brand{display:flex;align-items:center;gap:11px;font-size:22px;letter-spacing:-1px;font-weight:600;margin:0 10px 22px}
+small{font-size:11px;color:#909095;font-weight:600;letter-spacing:1.35px;margin:0 12px 10px;display:block}
+button,input,select,textarea{font:inherit;color:inherit;background:none;border:0;border-radius:8px}
+button{cursor:pointer;padding:8px 12px}button:hover{background:#222225}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #acbafc}
+.side-btn{width:100%;display:flex;align-items:center;gap:11px;margin-bottom:4px;height:41px;color:#bcbcc3;text-align:left}
+.side-btn.on{background:#28282b;color:white}.side-btn b{margin-left:auto;font-size:12px;color:#bcbcc4;font-weight:500}
+#skills-group{margin-bottom:14px}
+nav{overflow-y:auto;min-height:0;scrollbar-width:thin}nav button{width:100%;display:flex;align-items:center;gap:11px;margin-bottom:4px;height:43px;color:#bcbcc3;text-align:left}
 nav button.on{background:#28282b;color:white}nav b{margin-left:auto;font-size:12px;color:#bcbcc4;font-weight:500}
 .ico{width:21px;text-align:center;font:600 18px 'Segoe UI'}aside section{margin-top:auto;padding:12px;color:#aaaab2;font-size:12px;line-height:1.7}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#91ddae;margin-right:7px}
@@ -18,81 +22,822 @@ h1{margin:0;font-size:30px;font-weight:600;letter-spacing:-1px}p{margin:6px 0 18
 h2{font-size:16px;letter-spacing:-.25px;font-weight:600;margin:0}header,footer,.row,form,label{display:flex;align-items:center;gap:10px}
 header,footer{justify-content:space-between}header{margin-top:28px}hr{border:0;border-top:1px solid #272729;margin:27px 0 0}
 form,.row,label{border:1px solid #2c2c30;border-radius:10px;background:#121214;padding:6px 8px 6px 14px;min-height:48px;margin:7px 0}
-form:focus-within{border-color:#777785}input[type=password]{min-width:0;flex:1;outline:none;background:transparent}
+form:focus-within{border-color:#777785}input[type=password],#auth-code,#skill-name,#skill-desc{min-width:0;flex:1;outline:none;background:transparent}
 code{flex:1;color:#d4d4db;font:13px Consolas}form button,.secondary{background:#29292e;font-size:13px}
 .row button{padding:5px 9px;color:#bfbfc8}label{cursor:pointer;overflow-wrap:anywhere;font-size:13px}label:hover{background:#1c1c1e}label:has(:checked){border-color:#555965;background:#191a1e}
 input[type=checkbox]{accent-color:#dfe5ff;width:16px;height:16px;flex-shrink:0}
+select{background:#191a1e;border:1px solid #323238;color:#f3f3f5;padding:7px 10px;font-size:13px;min-width:0;cursor:pointer}
+select:hover{border-color:#4b4b55}select:disabled{opacity:.45;cursor:default}
+textarea{width:100%;min-height:150px;resize:vertical;border:1px solid #2c2c30;background:#121214;padding:10px 12px;font:13px/1.55 Consolas,'Segoe UI',sans-serif;outline:none}
+textarea:focus{border-color:#777785}
 footer{padding:17px 30px;border-top:1px solid #252527;background:#0e0e10;font-size:13px;color:#aaaab3}
 #save{background:#f2f2f4;color:#121216;font-weight:600;padding:11px 20px;white-space:nowrap}#save:hover{background:#d6d7dc}
 #hint{font-size:13px;color:#acacb6;line-height:1.6;margin:14px 0}#status{overflow-wrap:anywhere}.bad{color:#ffa89e!important}
-#empty{text-align:center;border:1px dashed #313136;border-radius:12px;padding:26px 10px;color:#8e8e98;font-size:13px}
+#empty,.empty-box{text-align:center;border:1px dashed #313136;border-radius:12px;padding:24px 12px;color:#8e8e98;font-size:13px;margin:8px 0}
+.cli-panel{margin-top:8px}.cli-note{font-size:12px;color:#9b9ba5;line-height:1.55;margin:8px 0 10px}
+.acct{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid #2c2c30;border-radius:10px;background:#121214;padding:10px 12px;margin:7px 0}
+.acct.on{border-color:#4d6b57;background:#121813}.acct-info{min-width:0;overflow-wrap:anywhere}.acct-info strong{font-size:13px;font-weight:600}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}.badge{font-size:11px;border-radius:999px;padding:2px 8px;background:#27272c;color:#c9c9d2}
+.badge.on{background:#1c3a2a;color:#9be3b7}.badge.out{background:#3a2620;color:#ffb49e}.badge.accent{background:#232844;color:#b8c6ff}
+.usage-title{font-size:12px;font-weight:600;color:#c8c8d2;margin:12px 0 4px}.usage-line{font-size:12px;color:#9b9ba5;line-height:1.6;overflow-wrap:anywhere}
+.cli-actions{margin:12px 0 0}.cli-actions button{background:#29292e;font-size:13px}
+.skill-bar{display:flex;align-items:center;gap:10px;border:1px solid #2c2c30;border-radius:10px;background:#121214;padding:10px 12px;margin:8px 0;flex-wrap:wrap}
+.skill-bar select{flex:1;min-width:190px}
+.skill-card{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;border:1px solid #2c2c30;border-radius:10px;background:#121214;padding:12px 14px;margin:8px 0}
+.skill-card-body{min-width:0;flex:1;overflow-wrap:anywhere}
+.skill-card-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.skill-slug{font:600 13px Consolas;color:#b8c6ff;background:#1c2135;padding:2px 8px;border-radius:6px}
+.skill-desc{font-size:13px;color:#d6d6de}
+.skill-preview{font-size:12px;color:#8e8e9a;margin-top:6px;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.skill-actions{display:flex;gap:6px;flex-shrink:0;align-items:center}
+.skill-actions button{padding:6px 10px;font-size:12px}
+.skill-toggle{display:flex;align-items:center;gap:7px;border:1px solid #2c2c30;border-radius:8px;background:#191a1e;padding:5px 9px;margin:0;min-height:0;font-size:12px;flex-shrink:0;white-space:nowrap}
+.skill-toggle:hover{background:#1c1c1e}
+.skill-toggle:has(:checked){border-color:#4d6b57;background:#121813}
+.skill-card.off .skill-preview{opacity:.6}
+.skill-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:600;color:#c8c8d2;letter-spacing:.3px;margin:16px 0 4px}
+.skill-group:first-child{margin-top:4px}
+.skill-group .skill-group-path{font:600 12px Consolas;color:#b8c6ff}
+.model-row{display:flex;align-items:center;gap:10px;border:1px solid #2c2c30;border-radius:10px;background:#121214;padding:6px 8px 6px 12px;min-height:48px;margin:7px 0}
+.model-row:hover{background:#19191d}
+.model-row.checked{border-color:#555965;background:#191a1e}
+.model-check{flex:1;min-width:0;border:0;background:transparent;padding:2px 0;margin:0;min-height:0;align-items:center}
+.model-check:hover,.model-check:has(:checked){background:transparent;border-color:transparent}
+.model-info{min-width:0;display:flex;flex-direction:column;gap:2px}
+.model-name{font-size:13px;overflow-wrap:anywhere}
+.model-meta{font-size:11px;color:#8d909e;overflow-wrap:anywhere}
+.model-skill{max-width:210px;min-width:130px;flex-shrink:0;font-size:12px;padding:6px 8px}
+.override-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #2c2c30;border-radius:10px;background:#121214;padding:9px 12px;margin:6px 0}
+.override-row div{min-width:0;overflow-wrap:anywhere;font-size:13px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:24px;z-index:20}
+.bubble{width:min(600px,100%);max-height:86vh;display:flex;flex-direction:column;background:#151517;border:1px solid #36363d;border-radius:14px;padding:22px;box-shadow:0 18px 60px rgba(0,0,0,.55)}
+.bubble h2{margin-bottom:8px}.bubble p{margin:6px 0 12px}
+.bubble-scroll{overflow-y:auto;min-height:0;flex:1;padding-right:4px}
+.field{margin:10px 0}.field>span{display:block;font-size:12px;font-weight:600;color:#c8c8d2;margin-bottom:5px}
+.field .row{margin:0;min-height:42px;padding:4px 10px}
+.slash-prefix{color:#8fa3ff;font:600 14px Consolas;flex-shrink:0}
+.exempt-section-title{font-size:12px;font-weight:600;color:#c8c8d2;letter-spacing:.4px;margin:14px 0 6px}
+.exempt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px}
+.exempt-grid label{margin:0;min-height:38px;padding:5px 10px;font-size:12.5px}
+#auth-url{margin:10px 0 12px;padding:8px 10px 8px 12px;align-items:center}
+#auth-url code{overflow-wrap:anywhere;font-size:12px;line-height:1.5;max-height:88px;overflow:auto}
+#auth-form{margin:10px 0 12px}.bubble-actions{display:flex;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}#auth-state,#skill-error{font-size:12px;color:#a9a9b4}
+.bubble-actions .spacer{flex:1}
+.primary-btn{background:#f2f2f4;color:#121216;font-weight:600}.primary-btn:hover{background:#d6d7dc}
+.danger-btn{color:#ffb49e}.danger-btn:hover{background:#34201c}
+.mini-note{font-size:12px;color:#8f8f9b;margin:4px 0 10px;line-height:1.5}
 </style>
 <aside><div class="brand"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round"><path d="M3 22 12 7h8L9 25M16 25 26 8M23 25l6-10"/></svg>Relay</div>
+<div id="skills-group"><small>SETTINGS</small><button class="side-btn" id="skills-nav"><span class="ico" style="color:#b8c6ff">/</span><span>Skills</span><b id="skills-count"></b></button></div>
 <small>PROVIDERS</small><nav></nav><section><span class="dot"></span>Runs on demand<br>Keys protected by Windows</section></aside>
 <main><article><h1></h1><p id="intro"></p>
-<header><h2>API keys</h2></header><p>Relay tries keys in order and keeps the same model and provider.</p>
-<div id="keys"></div>
-<form><input type="password" autocomplete="off" spellcheck="false" aria-label="API key" placeholder="Paste an API key" required><button>＋ Add key</button></form>
-<hr><header><h2>Models in T3 Code</h2><button class="secondary" id="refresh">↻ &nbsp; Refresh</button></header>
-<label id="free-toggle"><input type="checkbox" id="free-only" checked disabled> Free-tier models only</label>
-<p id="filter-description"></p>
-<div id="list"></div><div id="hint"></div></article>
+<div id="skills-page" hidden>
+ <header><h2>Default skill for all models</h2></header>
+ <p class="cli-note">Applied automatically to every new session across all providers unless excluded below or overridden by a provider or model default.</p>
+ <div class="skill-bar">
+  <select id="global-skill-select" aria-label="Global default skill"></select>
+  <button class="secondary" id="global-exempt-btn">Exceptions</button>
+ </div>
+ <div id="global-skill-summary" class="mini-note"></div>
+ <hr>
+ <header><h2>Your skills</h2><button class="secondary" id="add-skill-btn">＋ &nbsp; Add skill</button></header>
+ <p class="cli-note">Every skill is exposed to T3 Code as a slash command (<code>/name</code>) on every provider. Use <code>/name</code> in any prompt to invoke it on demand.</p>
+ <div id="skills-list"></div>
+ <hr>
+ <header><h2>.agents skills</h2></header>
+ <p class="cli-note">Found under <code>~/.agents/skills</code> and the project's <code>.agents/skills</code>. Each folder containing <code>SKILL.md</code> is one skill. Its branches (<code>references</code>, <code>scripts</code>, <code>assets</code>, <code>agents</code>, ...) are invoked as <code>/skill branch</code> (for example <code>/audio-design references</code> or <code>/video-styles bold-poster</code>). Group folders like <code>godot</code> work as <code>/godot godot-audio</code>. Turn a skill on to expose it, or off to hide it from Relay and its default selectors.</p>
+ <div id="external-skills-list"></div>
+ <hr>
+ <header><h2>Provider &amp; model overrides</h2></header>
+ <p class="cli-note">Set a provider default (with exceptions) or a single-model default (no exceptions needed) inside each provider tab.</p>
+ <div id="overrides-list"></div>
+</div>
+<div id="provider-page">
+ <div id="opencode-panel" class="cli-panel" hidden>
+  <header><h2>OpenCode accounts</h2><button class="secondary" id="oc-refresh">↻ &nbsp; Refresh</button></header>
+  <p class="cli-note">Relay uses the sign-in stored by your installed OpenCode CLI. When an account runs out of usage, Relay remembers which account ran out and continues with the freshest remaining account automatically. The active account is switched in OpenCode itself.</p>
+  <div id="oc-list"></div>
+  <div id="oc-usage"></div>
+  <div class="cli-actions"><button class="secondary" id="oc-reset">Reset exhausted-account memory</button></div>
+  <hr>
+ </div>
+ <div id="agy-panel" class="cli-panel" hidden>
+  <header><h2>Antigravity account</h2><button class="secondary" id="agy-refresh">↻ &nbsp; Refresh</button></header>
+  <p class="cli-note">Relay runs Antigravity through your installed agy CLI. Re-authenticate signs out, starts Google sign-in, opens the sign-in page in your browser, and shows a bubble here for the authorization code. In T3 Code, use <code>/usage-limit</code> with any Antigravity model to check remaining usage.</p>
+  <div id="agy-status"></div>
+  <div class="cli-actions"><button class="secondary" id="agy-login">Re-authenticate</button></div>
+  <hr>
+ </div>
+ <div id="credentials"><header><h2>API keys</h2></header><p>Relay tries keys in order and keeps the same model and provider.</p>
+  <div id="keys"></div>
+  <form id="key-form"><input type="password" autocomplete="off" spellcheck="false" aria-label="API key" placeholder="Paste an API key" required><button>＋ Add key</button></form>
+  <hr>
+ </div>
+ <div id="provider-skill-panel">
+  <header><h2 id="provider-skill-heading">Default skill</h2></header>
+  <p class="cli-note">Choose a default skill for this provider's models on new sessions, or leave it inheriting the global default. Click Exceptions to exclude specific models from this provider's default.</p>
+  <div class="skill-bar">
+   <select id="provider-skill-select" aria-label="Provider default skill"></select>
+   <button class="secondary" id="provider-exempt-btn">Exceptions</button>
+  </div>
+  <div id="provider-skill-summary" class="mini-note"></div>
+  <hr>
+ </div>
+ <header><h2>Models in T3 Code</h2><button class="secondary" id="refresh">↻ &nbsp; Refresh</button></header>
+ <label id="free-toggle"><input type="checkbox" id="free-only" checked disabled> Free-tier models only</label>
+ <p id="filter-description"></p>
+ <div id="list"></div><div id="hint"></div>
+</div>
+</article>
 <footer><span id="status">Opening vault…</span><button disabled id="save">Save to T3 Code</button></footer></main>
+
+<div id="auth-overlay" class="overlay" hidden>
+ <div class="bubble" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+  <h2 id="auth-title">Antigravity sign-in</h2>
+  <p id="auth-msg"></p>
+  <div class="row" id="auth-url"><code id="auth-url-text"></code><button class="secondary" id="auth-open">Open browser</button></div>
+  <p class="cli-note">Choose the Google account in your browser, then paste the authorization code (or the full callback URL) below.</p>
+  <form id="auth-form"><input type="text" id="auth-code" autocomplete="off" spellcheck="false" placeholder="Paste authorization code or callback URL" required><button id="auth-submit">Submit code</button></form>
+  <div class="bubble-actions"><button class="secondary" id="auth-cancel">Cancel</button><span id="auth-state"></span></div>
+ </div>
+</div>
+
+<div id="skill-overlay" class="overlay" hidden>
+ <div class="bubble" role="dialog" aria-modal="true" aria-labelledby="skill-modal-title">
+  <h2 id="skill-modal-title">Add skill</h2>
+  <div class="bubble-scroll">
+   <div class="field">
+    <span>Command name</span>
+    <div class="row"><span class="slash-prefix">/</span><input type="text" id="skill-name" autocomplete="off" spellcheck="false" placeholder="concise"></div>
+    <div class="mini-note">Letters, digits, hyphens, underscores, or dots. Shown as <code>/name</code> in T3 Code.</div>
+   </div>
+   <div class="field">
+    <span>Description</span>
+    <div class="row"><input type="text" id="skill-desc" autocomplete="off" placeholder="Short description shown in T3 Code's / menu"></div>
+   </div>
+   <div class="field">
+    <span>Instructions</span>
+    <textarea id="skill-instructions" placeholder="Describe how the model should behave when this skill is active…"></textarea>
+   </div>
+  </div>
+  <div class="bubble-actions">
+   <span id="skill-error" class="bad"></span>
+   <span class="spacer"></span>
+   <button class="secondary" id="skill-cancel">Cancel</button>
+   <button class="primary-btn" id="skill-save-btn">Save skill</button>
+  </div>
+ </div>
+</div>
+
+<div id="exempt-overlay" class="overlay" hidden>
+ <div class="bubble" role="dialog" aria-modal="true" aria-labelledby="exempt-title">
+  <h2 id="exempt-title">Exceptions</h2>
+  <p id="exempt-desc"></p>
+  <div class="bubble-scroll" id="exempt-body"></div>
+  <div class="bubble-actions">
+   <button class="secondary" id="exempt-clear">Clear exceptions</button>
+   <span class="spacer"></span>
+   <button class="primary-btn" id="exempt-done">Done</button>
+  </div>
+ </div>
+</div>
+
 <script>
 const $=x=>document.querySelector(x), providers={
  Google:['\u2726','#89b5ff','Gemini API  Google AI Studio'],
  DeepSeek:['\u2248','#82a7ff','DeepSeek API  Direct access'],
- TokenRouter:['\u2b21','#c6a2fa','DeepSeek V4.1 Flash 1214  Free edition only']
+ TokenRouter:['\u2b21','#c6a2fa','DeepSeek V4.1 Flash 1214  Free edition only'],
+ APInex:['A','#f3a86b','OpenAI-compatible gateway | Free models and full catalog'],
+ Groq:['G','#ffa07b','GroqCloud | Free plan limits apply'],
+ OpenRouter:['O','#94c7ff','Free router and selected free models'],
+ Kilo:['K','#ffdf77','Kilo Gateway | Free models may log prompts and outputs'],
+ NVIDIA:['N','#a8d56d','NVIDIA Build | Trial use only. Avoid confidential data.'],
+ SambaNova:['S','#ff938f','SambaNova Cloud | Free tier'],
+ Cohere:['C','#76d7cf','Use a trial key for free evaluation'],
+ 'Z.ai':['Z','#98b4ff','GLM Flash | Standard API key'],
+ BigModel:['B','#76c3ff','Zhipu BigModel | Mainland China API'],
+ Cloudflare:['C','#ffae72','Workers AI | Enter your account ID and API token separated by a colon'],
+ Ollama:['O','#e6e6ee','Local server on port 11434 | Install a tool-capable model such as qwen3:8b'],
+ 'OpenCode':['\u25c7','#8ee6be','OpenCode CLI | Uses your installed OpenCode sign-in and accounts, with automatic fallback'],
+ 'Antigravity':['\u25b3','#ffcb8a','Antigravity CLI | Uses your installed agy sign-in']
 }
-let seq=0, callbacks={},config={},active='Google',catalog={},busy={},errors={},dirty=false,rev=0,free={}
+const SKILLS_TAB='__skills__'
+let seq=0, callbacks={},config={},active='Google',catalog={},busy={},errors={},dirty=false,rev=0,free={},curated=[],cli=[]
+let ocState=null,agyState=null,loginState={phase:'idle',bubble:false},ocBusy=false,agyBusy=false,authBusy=false
+let skillStore={skills:[],global:{default_skill:null,exempt_providers:[],exempt_models:[]},providers:{},models:{},disabled_external:[],external:[]}
+let editingSkillIndex=-1, exemptContext=null
+
+function emptySkillStore(){return {skills:[],global:{default_skill:null,exempt_providers:[],exempt_models:[]},providers:{},models:{},disabled_external:[],external:[]}}
+function normalizeSkillStore(s){
+ let out=emptySkillStore()
+ if(!s||typeof s!=='object')return out
+ if(Array.isArray(s.skills))out.skills=s.skills.map(x=>({name:String(x.name||''),description:String(x.description||''),instructions:String(x.instructions||'')}))
+ if(Array.isArray(s.external))out.external=s.external.map(x=>({name:String(x.name||''),description:String(x.description||''),instructions:String(x.instructions||''),path:String(x.path||''),group:String(x.group||''),source:String(x.source||''),enabled:x.enabled!==false,branches:Array.isArray(x.branches)?x.branches.map(b=>({name:String(b.name||''),path:String(b.path||''),file:!!b.file})):[]}))
+ if(Array.isArray(s.disabled_external))out.disabled_external=[...new Set(s.disabled_external.map(x=>String(x||'').trim()).filter(Boolean))]
+ if(s.global&&typeof s.global==='object'){
+  out.global.default_skill=s.global.default_skill||null
+  out.global.exempt_providers=Array.isArray(s.global.exempt_providers)?[...new Set(s.global.exempt_providers)]:[]
+  out.global.exempt_models=Array.isArray(s.global.exempt_models)?[...new Set(s.global.exempt_models)]:[]
+ }
+ if(s.providers&&typeof s.providers==='object'){
+  for(let [p,rule] of Object.entries(s.providers)){
+   if(!rule||typeof rule!=='object')continue
+   let ex=Array.isArray(rule.exempt_models)?[...new Set(rule.exempt_models)]:[]
+   let ds=rule.default_skill||null
+   if(ds||ex.length)out.providers[p]={default_skill:ds,exempt_models:ex}
+  }
+ }
+ if(s.models&&typeof s.models==='object'){
+  for(let [m,name] of Object.entries(s.models)){if(name)out.models[m]=name}
+ }
+ return out
+}
+function ensureProviderRule(p){
+ if(!skillStore.providers[p])skillStore.providers[p]={default_skill:null,exempt_models:[]}
+ return skillStore.providers[p]
+}
+function pruneProviderRule(p){
+ let r=skillStore.providers[p]
+ if(r&&!r.default_skill&&(!r.exempt_models||!r.exempt_models.length))delete skillStore.providers[p]
+}
+function hasSkill(name){return !!name&&(skillStore.skills.some(s=>s.name.toLowerCase()===name.toLowerCase())||skillStore.external.some(e=>e.enabled&&e.name.toLowerCase()===name.toLowerCase()))}
+function selectableSkills(){
+ let out=skillStore.skills.map(s=>({name:s.name,description:s.description||''}))
+ for(let e of skillStore.external)if(e.enabled)out.push({name:e.name,description:e.description||''})
+ return out
+}
+function enabledSkillCount(){return skillStore.skills.length+skillStore.external.filter(e=>e.enabled).length}
+function disabledExternalCount(){return skillStore.external.filter(e=>!e.enabled).length}
+function resolveEffective(provider,modelId){
+ let full=provider+'/'+modelId
+ let mSkill=skillStore.models[full]
+ if(mSkill&&hasSkill(mSkill))return {name:mSkill,scope:'model'}
+ let pRule=skillStore.providers[provider]
+ if(pRule&&pRule.default_skill&&hasSkill(pRule.default_skill)){
+  let exempt=(pRule.exempt_models||[]).includes(modelId)||(pRule.exempt_models||[]).includes(full)
+  if(!exempt)return {name:pRule.default_skill,scope:'provider'}
+ }
+ if(skillStore.global.default_skill&&hasSkill(skillStore.global.default_skill)){
+  let pEx=(skillStore.global.exempt_providers||[]).includes(provider)
+  let mEx=(skillStore.global.exempt_models||[]).includes(full)
+  if(!pEx&&!mEx)return {name:skillStore.global.default_skill,scope:'global'}
+ }
+ return null
+}
+function globalExemptCount(){return (skillStore.global.exempt_providers||[]).length+(skillStore.global.exempt_models||[]).length}
+function providerExemptCount(p){return ((skillStore.providers[p]||{}).exempt_models||[]).length}
+function knownModelsForProvider(p){
+ let c=config[p]||{models:[]}
+ let pRule=skillStore.providers[p]||{exempt_models:[]}
+ let modelKeys=Object.keys(skillStore.models).filter(k=>k.startsWith(p+'/')).map(k=>k.slice(p.length+1))
+ let globalKeys=(skillStore.global.exempt_models||[]).filter(k=>k.startsWith(p+'/')).map(k=>k.slice(p.length+1))
+ return [...new Set([...(catalog[p]||[]),...(c.models||[]),...(pRule.exempt_models||[]),...modelKeys,...globalKeys])].sort()
+}
+function fillSkillOptions(select,placeholder,selected){
+ select.replaceChildren()
+ let opt0=document.createElement('option');opt0.value='';opt0.textContent=placeholder;select.append(opt0)
+ for(let s of selectableSkills()){
+  let opt=document.createElement('option');opt.value=s.name
+  opt.textContent='/'+s.name
+  select.append(opt)
+ }
+ select.value=selected&&hasSkill(selected)?selected:''
+}
+
 function receive({id,response}){callbacks[id]?.(response);delete callbacks[id]}
 function rpc(action,args={}){return new Promise(done=>{callbacks[++seq]=done;window.ipc.postMessage(JSON.stringify({action,id:seq,...args}))})}
 function node(parent,type,text,click){let el=document.createElement(type);el.textContent=text;if(click)el.onclick=click;parent.append(el);return el}
 function statusMsg(t,err=false){$('#status').textContent=t;$('#status').className=err?'bad':''}
 function update(){dirty=true;rev++;summary();nav()}
-function summary(){let n=Object.values(config).reduce((s,v)=>s+v.models.length,0);statusMsg(n+' model'+(n===1?'':'s')+' selected'+(dirty?'  ·  Unsaved changes':''))}
-function nav(){let n=$('nav');n.replaceChildren();for(let [p,[icon,col]] of Object.entries(providers)){
- let b=node(n,'button','',()=>{active=p;$('form').reset();render();$('article').scrollTop=0})
- b.className=p===active?'on':'';let i=node(b,'span',icon);i.className='ico';i.style.color=col;node(b,'span',p);node(b,'b',config[p].models.length||'')
-}}
-async function fetchList(p){
- const keys=config[p].keys;if(!keys.length)return
+function summary(){
+ let n=Object.values(config).reduce((s,v)=>s+v.models.length,0)
+ let sk=enabledSkillCount(),off=disabledExternalCount()
+ let text=n+' model'+(n===1?'':'s')+' selected'
+ if(sk)text+='  ·  '+sk+' skill'+(sk===1?'':'s')
+ if(off)text+=' ('+off+' off)'
+ if(dirty)text+='  ·  Unsaved changes'
+ statusMsg(text)
+}
+function nav(){
+ $('#skills-nav').className='side-btn'+(active===SKILLS_TAB?' on':'')
+ $('#skills-count').textContent=enabledSkillCount()||''
+ let n=$('nav'),scroll=n.scrollTop;n.replaceChildren()
+ for(let [p,[icon,col]] of Object.entries(providers)){
+  let b=node(n,'button','',()=>{active=p;$('#key-form').reset();render();$('article').scrollTop=0;if((p==='Ollama'||(cli.includes(p)&&!catalog[p]))&&!busy[p])fetchList(p)})
+  b.className=p===active?'on':'';let i=node(b,'span',icon);i.className='ico';i.style.color=col;node(b,'span',p);node(b,'b',config[p].models.length||'')
+ }
+ n.scrollTop=scroll
+}
+$('#skills-nav').onclick=()=>{active=SKILLS_TAB;render();$('article').scrollTop=0}
+
+function renderSkillsPage(){
+ $('h1').textContent='Skills'
+ $('#intro').textContent='Add reusable slash commands (/) that T3 Code detects automatically, and configure default skills for new sessions.'
+ let gSel=$('#global-skill-select')
+ fillSkillOptions(gSel,enabledSkillCount()?'None (no global default)':'No skills enabled yet',skillStore.global.default_skill)
+ gSel.disabled=!enabledSkillCount()
+ gSel.onchange=()=>{
+  skillStore.global.default_skill=gSel.value||null
+  update();renderSkillsPage()
+ }
+ let gExCount=globalExemptCount()
+ $('#global-exempt-btn').textContent=gExCount?'Exceptions ('+gExCount+')':'Exceptions'
+ $('#global-exempt-btn').onclick=()=>openGlobalExemptions()
+ let gSummary=[]
+ if(skillStore.global.default_skill)gSummary.push('Default: /'+skillStore.global.default_skill)
+ else gSummary.push('No global default set.')
+ let pCount=(skillStore.global.exempt_providers||[]).length
+ let mCount=(skillStore.global.exempt_models||[]).length
+ if(pCount||mCount){
+  let bits=[]
+  if(pCount)bits.push(pCount+' provider'+(pCount===1?'':'s'))
+  if(mCount)bits.push(mCount+' model'+(mCount===1?'':'s'))
+  gSummary.push('Exempt: '+bits.join(', '))
+ }
+ $('#global-skill-summary').textContent=gSummary.join(' · ')
+
+ let list=$('#skills-list');list.replaceChildren()
+ if(!skillStore.skills.length){
+  let empty=node(list,'div','No skills yet. Click Add skill to create your first / command for T3 Code.')
+  empty.className='empty-box'
+ }else{
+  skillStore.skills.forEach((s,idx)=>{
+   let card=node(list,'div','');card.className='skill-card'
+   let body=node(card,'div','');body.className='skill-card-body'
+   let head=node(body,'div','');head.className='skill-card-head'
+   let slug=node(head,'span','/'+s.name);slug.className='skill-slug'
+   if(s.description){let d=node(head,'span',s.description);d.className='skill-desc'}
+   let tags=node(body,'div','');tags.className='tags'
+   if(skillStore.global.default_skill===s.name){let t=node(tags,'span','Global default');t.className='badge accent'}
+   for(let [p,rule] of Object.entries(skillStore.providers)){
+    if(rule.default_skill===s.name){let t=node(tags,'span','Provider: '+p);t.className='badge on'}
+   }
+   let modelUsers=Object.entries(skillStore.models).filter(([,v])=>v===s.name).length
+   if(modelUsers){let t=node(tags,'span',modelUsers+' model default'+(modelUsers===1?'':'s'));t.className='badge'}
+   if(!tags.children.length)tags.remove()
+   let prev=node(body,'div',s.instructions);prev.className='skill-preview'
+   let actions=node(card,'div','');actions.className='skill-actions'
+   let eb=node(actions,'button','Edit',()=>openSkillModal(idx));eb.className='secondary'
+   let db=node(actions,'button','Delete',()=>deleteSkill(idx));db.className='secondary danger-btn'
+  })
+ }
+
+ let exList=$('#external-skills-list');exList.replaceChildren()
+ if(!skillStore.external.length){
+  let empty=node(exList,'div','No skills found in .agents/skills yet. Add a folder containing SKILL.md under ~/.agents/skills or your project\'s .agents/skills, then restart Relay.')
+  empty.className='empty-box'
+ }else{
+  let groups=new Map()
+  for(let e of skillStore.external){
+   let key=(e.source||'user')+'|'+(e.group||'')
+   if(!groups.has(key))groups.set(key,[])
+   groups.get(key).push(e)
+  }
+  for(let [key,items] of groups){
+   let [source,group]=key.split('|')
+   let head=node(exList,'div','');head.className='skill-group'
+   let label=node(head,'span',group?('.agents/skills/'+group):'.agents/skills');label.className='skill-group-path'
+   if(source==='project'){let b=node(head,'span','project');b.className='badge accent'}
+   else {let b=node(head,'span','user');b.className='badge'}
+   for(let e of items){
+    let card=node(exList,'div','');card.className='skill-card'+(e.enabled?'':' off')
+    let body=node(card,'div','');body.className='skill-card-body'
+    let cardHead=node(body,'div','');cardHead.className='skill-card-head'
+    let slug=node(cardHead,'span','/'+e.name);slug.className='skill-slug'
+    if(e.description){let d=node(cardHead,'span',e.description);d.className='skill-desc'}
+    let tags=node(body,'div','');tags.className='tags'
+    if(skillStore.global.default_skill===e.name){let t=node(tags,'span','Global default');t.className='badge accent'}
+    for(let [p,rule] of Object.entries(skillStore.providers)){
+     if(rule.default_skill===e.name){let t=node(tags,'span','Provider: '+p);t.className='badge on'}
+    }
+    let modelUsers=Object.entries(skillStore.models).filter(([,v])=>v===e.name).length
+    if(modelUsers){let t=node(tags,'span',modelUsers+' model default'+(modelUsers===1?'':'s'));t.className='badge'}
+    let topBranches=[...new Set((e.branches||[]).filter(b=>!b.file).map(b=>b.name.split('/')[0]))]
+    for(let b of topBranches){
+     let nested=(e.branches||[]).filter(x=>!x.file&&x.name.startsWith(b+'/')).length
+     let t=node(tags,'span','↳ '+b+(nested?' (+'+nested+')':''));t.className='badge';t.title='Invoke with /'+e.name+' '+b
+    }
+    if(!e.enabled){let t=node(tags,'span','Off');t.className='badge out'}
+    if(!tags.children.length)tags.remove()
+    let prev=node(body,'div',e.instructions);prev.className='skill-preview'
+    let actions=node(card,'div','');actions.className='skill-actions'
+    let toggle=node(actions,'label','');toggle.className='skill-toggle'
+    let cb=node(toggle,'input','');cb.type='checkbox';cb.checked=!!e.enabled
+    cb.onchange=()=>setExternalEnabled(e,cb.checked)
+    node(toggle,'span',e.enabled?'On':'Off')
+   }
+  }
+ }
+
+ let ov=$('#overrides-list');ov.replaceChildren()
+ let rows=[]
+ for(let [p,rule] of Object.entries(skillStore.providers)){
+  let parts=[]
+  if(rule.default_skill)parts.push('Default: /'+rule.default_skill)
+  if((rule.exempt_models||[]).length)parts.push(rule.exempt_models.length+' exempted model'+(rule.exempt_models.length===1?'':'s'))
+  if(parts.length)rows.push({provider:p,title:p,detail:parts.join(' · ')})
+ }
+ for(let [full,name] of Object.entries(skillStore.models)){
+  let p=full.split('/')[0]
+  rows.push({provider:p,title:full,detail:'Model default: /'+name})
+ }
+ if(!rows.length){
+  let e=node(ov,'div','No provider or model overrides yet.');e.className='empty-box'
+ }else{
+  for(let r of rows){
+   let row=node(ov,'div','');row.className='override-row'
+   let info=node(row,'div','')
+   node(info,'strong',r.title)
+   node(info,'span',' — '+r.detail).style.color='#9b9ba6'
+   let jump=node(row,'button','Open '+r.provider,()=>{if(providers[r.provider]){active=r.provider;render();$('article').scrollTop=0}})
+   jump.className='secondary'
+  }
+ }
+}
+
+function renderProviderSkillPanel(){
+ let p=active
+ $('#provider-skill-heading').textContent='Default skill for '+p
+ let sel=$('#provider-skill-select')
+ let rule=skillStore.providers[p]||{default_skill:null,exempt_models:[]}
+ let gActive=skillStore.global.default_skill&&hasSkill(skillStore.global.default_skill)
+ let pExemptFromGlobal=(skillStore.global.exempt_providers||[]).includes(p)
+ let fallbackLabel=gActive?(pExemptFromGlobal?'None (provider exempt from global)':'Inherit global (/'+skillStore.global.default_skill+')'):'None (no provider default)'
+ fillSkillOptions(sel,enabledSkillCount()?fallbackLabel:'No skills enabled yet',rule.default_skill)
+ sel.disabled=!enabledSkillCount()
+ sel.onchange=()=>{
+  let r=ensureProviderRule(p)
+  r.default_skill=sel.value||null
+  pruneProviderRule(p)
+  update();renderProviderSkillPanel();models()
+ }
+ let exCount=providerExemptCount(p)
+ $('#provider-exempt-btn').textContent=exCount?'Exceptions ('+exCount+')':'Exceptions'
+ $('#provider-exempt-btn').onclick=()=>openProviderExemptions(p)
+ let bits=[]
+ if(!enabledSkillCount())bits.push('Create or enable a skill in the Skills tab to assign defaults.')
+ else if(rule.default_skill)bits.push('Uses /'+rule.default_skill+' for '+p+' models'+(exCount?' ('+exCount+' exempted).':'.'))
+ else if(gActive&&pExemptFromGlobal)bits.push(p+' is exempted from the global default (/'+skillStore.global.default_skill+').')
+ else if(gActive)bits.push('Inherits global default (/'+skillStore.global.default_skill+').')
+ else bits.push('No default skill active for '+p+'.')
+ $('#provider-skill-summary').textContent=bits.join(' ')
+}
+
+function openSkillModal(idx){
+ editingSkillIndex=idx
+ $('#skill-error').textContent=''
+ if(idx>=0){
+  let s=skillStore.skills[idx]
+  $('#skill-modal-title').textContent='Edit skill'
+  $('#skill-name').value=s.name
+  $('#skill-desc').value=s.description||''
+  $('#skill-instructions').value=s.instructions||''
+ }else{
+  $('#skill-modal-title').textContent='Add skill'
+  $('#skill-name').value=''
+  $('#skill-desc').value=''
+  $('#skill-instructions').value=''
+ }
+ $('#skill-overlay').hidden=false
+ $('#skill-name').focus()
+}
+function closeSkillModal(){$('#skill-overlay').hidden=true;editingSkillIndex=-1}
+function renameSkillRefs(oldName,newName){
+ if(oldName===newName)return
+ if(skillStore.global.default_skill===oldName)skillStore.global.default_skill=newName
+ for(let r of Object.values(skillStore.providers)){if(r.default_skill===oldName)r.default_skill=newName}
+ for(let [m,n] of Object.entries(skillStore.models)){if(n===oldName)skillStore.models[m]=newName}
+}
+function setExternalEnabled(ext,on){
+ ext.enabled=!!on
+ let key=(ext.path||'').toLowerCase()
+ let list=(skillStore.disabled_external||[]).filter(p=>String(p||'').toLowerCase()!==key)
+ if(!on&&ext.path)list.push(ext.path)
+ skillStore.disabled_external=list
+ if(!on)removeSkillRefs(ext.name)
+ update();render()
+}
+function removeSkillRefs(name){
+ if(skillStore.global.default_skill===name)skillStore.global.default_skill=null
+ for(let [p,r] of Object.entries(skillStore.providers)){
+  if(r.default_skill===name)r.default_skill=null
+  pruneProviderRule(p)
+ }
+ for(let [m,n] of Object.entries(skillStore.models)){if(n===name)delete skillStore.models[m]}
+}
+function deleteSkill(idx){
+ let s=skillStore.skills[idx];if(!s)return
+ skillStore.skills.splice(idx,1)
+ removeSkillRefs(s.name)
+ update();render()
+}
+$('#add-skill-btn').onclick=()=>openSkillModal(-1)
+$('#skill-cancel').onclick=closeSkillModal
+$('#skill-save-btn').onclick=()=>{
+ let rawName=$('#skill-name').value.trim().replace(/^\/+/,'')
+ let desc=$('#skill-desc').value.trim()
+ let instructions=$('#skill-instructions').value.trim()
+ if(!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(rawName)){
+  $('#skill-error').textContent='Use letters, digits, -, _, or . (start with letter/digit, max 64 chars).'
+  return
+ }
+ let dup=skillStore.skills.some((s,i)=>i!==editingSkillIndex&&s.name.toLowerCase()===rawName.toLowerCase())
+ if(dup){$('#skill-error').textContent='A skill named /'+rawName+' already exists.';return}
+ if(!instructions){$('#skill-error').textContent='Enter instructions for this skill.';return}
+ if(editingSkillIndex>=0){
+  let oldName=skillStore.skills[editingSkillIndex].name
+  skillStore.skills[editingSkillIndex]={name:rawName,description:desc,instructions}
+  renameSkillRefs(oldName,rawName)
+ }else{
+  skillStore.skills.push({name:rawName,description:desc,instructions})
+ }
+ closeSkillModal();update();render()
+}
+
+function openGlobalExemptions(){
+ exemptContext={scope:'global'}
+ $('#exempt-title').textContent='Global default skill exceptions'
+ $('#exempt-desc').textContent='Checked providers and models will NOT receive the global default skill.'
+ let body=$('#exempt-body');body.replaceChildren()
+ let pTitle=node(body,'div','Providers');pTitle.className='exempt-section-title'
+ let pGrid=node(body,'div','');pGrid.className='exempt-grid'
+ for(let p of Object.keys(providers)){
+  let l=node(pGrid,'label',''),box=node(l,'input','');box.type='checkbox'
+  box.checked=(skillStore.global.exempt_providers||[]).includes(p)
+  box.onchange=()=>{
+   let set=new Set(skillStore.global.exempt_providers||[])
+   if(box.checked)set.add(p);else set.delete(p)
+   skillStore.global.exempt_providers=[...set]
+   update();renderSkillsPage()
+  }
+  node(l,'span',p)
+ }
+ let mTitle=node(body,'div','Models');mTitle.className='exempt-section-title'
+ let allModels=[]
+ for(let p of Object.keys(providers)){
+  for(let id of knownModelsForProvider(p))allModels.push(p+'/'+id)
+ }
+ allModels=[...new Set(allModels)].sort()
+ if(!allModels.length){
+  let e=node(body,'div','Select or discover models in a provider tab to list them here.');e.className='mini-note'
+ }else{
+  let mGrid=node(body,'div','');mGrid.className='exempt-grid'
+  for(let full of allModels){
+   let l=node(mGrid,'label',''),box=node(l,'input','');box.type='checkbox'
+   box.checked=(skillStore.global.exempt_models||[]).includes(full)
+   box.onchange=()=>{
+    let set=new Set(skillStore.global.exempt_models||[])
+    if(box.checked)set.add(full);else set.delete(full)
+    skillStore.global.exempt_models=[...set]
+    update();renderSkillsPage()
+   }
+   node(l,'span',full)
+  }
+ }
+ $('#exempt-overlay').hidden=false
+}
+function openProviderExemptions(p){
+ exemptContext={scope:'provider',provider:p}
+ $('#exempt-title').textContent=p+' default skill exceptions'
+ $('#exempt-desc').textContent='Checked models will NOT receive '+p+"'s provider default skill."
+ let body=$('#exempt-body');body.replaceChildren()
+ let ids=knownModelsForProvider(p)
+ if(!ids.length){
+  let e=node(body,'div','No models discovered or selected for '+p+' yet.');e.className='mini-note'
+ }else{
+  let grid=node(body,'div','');grid.className='exempt-grid'
+  let cur=(skillStore.providers[p]||{}).exempt_models||[]
+  for(let id of ids){
+   let l=node(grid,'label',''),box=node(l,'input','');box.type='checkbox'
+   box.checked=cur.includes(id)||cur.includes(p+'/'+id)
+   box.onchange=()=>{
+    let r=ensureProviderRule(p)
+    let set=new Set((r.exempt_models||[]).map(x=>x.startsWith(p+'/')?x.slice(p.length+1):x))
+    if(box.checked)set.add(id);else set.delete(id)
+    r.exempt_models=[...set]
+    pruneProviderRule(p)
+    update();renderProviderSkillPanel();models()
+   }
+   node(l,'span',id)
+  }
+ }
+ $('#exempt-overlay').hidden=false
+}
+$('#exempt-clear').onclick=()=>{
+ if(!exemptContext)return
+ if(exemptContext.scope==='global'){
+  skillStore.global.exempt_providers=[]
+  skillStore.global.exempt_models=[]
+  update();renderSkillsPage();openGlobalExemptions()
+ }else{
+  let p=exemptContext.provider
+  if(skillStore.providers[p]){skillStore.providers[p].exempt_models=[];pruneProviderRule(p)}
+  update();renderProviderSkillPanel();models();openProviderExemptions(p)
+ }
+}
+$('#exempt-done').onclick=()=>{$('#exempt-overlay').hidden=true;exemptContext=null}
+window.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){
+  if(!$('#skill-overlay').hidden)closeSkillModal()
+  else if(!$('#exempt-overlay').hidden){$('#exempt-overlay').hidden=true;exemptContext=null}
+ }
+})
+
+async function fetchList(p,refresh=false){
+ const keys=config[p].keys,isCli=cli.includes(p);if(!isCli&&!keys.length&&p!=='Ollama')return
  const ticket=busy[p]=++seq;errors[p]='';if(active===p)models()
- let r=await rpc('fetch',{provider:p,pool:config[p]});if(busy[p]!==ticket)return
+ let r=await rpc('fetch',{provider:p,pool:config[p],refresh:!!refresh});if(busy[p]!==ticket)return
  busy[p]=0;errors[p]=r.error||'';if(!r.error)catalog[p]=r.value
  if(active===p)models()
 }
 function models(){
- let p=active,c=config[p],list=$('#list');list.replaceChildren()
- $('#free-toggle').style.display=p==='TokenRouter'?'none':''
+ if(active===SKILLS_TAB)return
+ let p=active,c=config[p],list=$('#list'),isCli=cli.includes(p);list.replaceChildren()
+ $('#free-toggle').style.display=p==='TokenRouter'||curated.includes(p)||isCli?'none':''
  $('#free-only').checked=!c.include_paid
- $('#filter-description').textContent=c.include_paid?'Showing the provider catalog. Some models may incur charges.':p==='TokenRouter'?'DeepSeek V4.1 Flash 1214 Free is the only available selection.':'Showing known free-tier models.'
- $('#refresh').disabled=!c.keys.length||!!busy[p]
+ $('#filter-description').textContent=curated.includes(p)?'Preset free-tier models. Your key and access are checked on first use.':isCli?(p==='OpenCode'?'Models discovered from the installed OpenCode CLI and its signed-in accounts. Use Refresh to check again.':'Models discovered from the installed Antigravity CLI. Use Refresh to check again.'):c.include_paid?'Showing the provider catalog. Some models may incur charges.':p==='TokenRouter'?'DeepSeek V4.1 Flash 1214 Free is the only available selection.':'Showing known free-tier models.'
+ $('#refresh').hidden=curated.includes(p)
+ $('#refresh').disabled=((!c.keys.length&&p!=='Ollama'&&!isCli)||!!busy[p])
  let ids=[...new Set([...(catalog[p]||[]),...c.models])]
  for(let m of ids){
- let l=node(list,'label',''),box=node(l,'input','');box.type='checkbox';box.checked=c.models.includes(m)
- box.onchange=()=>{c.models=box.checked?[...c.models,m]:c.models.filter(x=>x!==m);update()}
- node(l,'span',m+(catalog[p]&&!catalog[p].includes(m)?' · Unavailable on last refresh':''))
+  let full=p+'/'+m
+  let row=node(list,'div','');row.className='model-row'+(c.models.includes(m)?' checked':'')
+  let l=node(row,'label','');l.className='model-check'
+  let box=node(l,'input','');box.type='checkbox';box.checked=c.models.includes(m)
+  box.onchange=()=>{c.models=box.checked?[...c.models,m]:c.models.filter(x=>x!==m);row.className='model-row'+(box.checked?' checked':'');update()}
+  let info=node(l,'div','');info.className='model-info'
+  node(info,'span',m+(catalog[p]&&!catalog[p].includes(m)?' · Unavailable on last refresh':'')).className='model-name'
+  let eff=resolveEffective(p,m)
+  let pRule=skillStore.providers[p]
+  let metaText=''
+  if(eff){
+   metaText='Default: /'+eff.name+' ('+(eff.scope==='model'?'model':eff.scope==='provider'?'from '+p:'from global')+')'
+  }else if(pRule&&pRule.default_skill&&((pRule.exempt_models||[]).includes(m)||(pRule.exempt_models||[]).includes(full))){
+   metaText='Exempt from '+p+' default'
+  }else if(skillStore.global.default_skill&&(skillStore.global.exempt_models||[]).includes(full)){
+   metaText='Exempt from global default'
+  }
+  if(metaText){let meta=node(info,'span',metaText);meta.className='model-meta'}
+  if(enabledSkillCount()){
+   let sel=document.createElement('select');sel.className='model-skill';sel.title='Default skill for '+full
+   let fallbackLabel='Inherit'
+   fillSkillOptions(sel,fallbackLabel,skillStore.models[full]||null)
+   sel.onchange=()=>{
+    if(sel.value)skillStore.models[full]=sel.value
+    else delete skillStore.models[full]
+    update();models()
+   }
+   row.append(sel)
+  }
  }
- if(!ids.length)node(list,'div',p==='DeepSeek'&&!c.include_paid?'Direct DeepSeek has no verified free API models. Try TokenRouter.':!c.keys.length?'Add a key to discover available models.':busy[p]?'Fetching models…':errors[p]?'Could not fetch models.':c.include_paid?'No models returned.':'No supported free models returned.').id='empty'
+ if(!ids.length)node(list,'div',isCli?(busy[p]?'Checking the '+p+' CLI…':errors[p]?'Could not load '+p+' models.':'No '+p+' models returned.'):p==='DeepSeek'&&!c.include_paid?'Direct DeepSeek has no verified free API models. Try TokenRouter.':!c.keys.length&&p!=='Ollama'?'Add a key to discover available models.':busy[p]?'Fetching models…':errors[p]?'Could not fetch models.':c.include_paid?'No models returned.':p==='Ollama'?'No supported local models found. Try ollama pull qwen3:8b.':'No supported free models returned.').id='empty'
  $('#hint').textContent=errors[p]|| (busy[p]?'Checking catalog…':'');$('#hint').className=errors[p]?'bad':''
 }
 function render(){
- nav();let p=active,c=config[p];$('h1').textContent=p;$('#intro').textContent=providers[p][2]
+ nav()
+ if(active===SKILLS_TAB){
+  $('#skills-page').hidden=false
+  $('#provider-page').hidden=true
+  renderSkillsPage()
+  return
+ }
+ $('#skills-page').hidden=true
+ $('#provider-page').hidden=false
+ let p=active,c=config[p];$('h1').textContent=p;$('#intro').textContent=providers[p][2]
+ $('#credentials').hidden=p==='Ollama'||cli.includes(p)
+ $('#opencode-panel').hidden=p!=='OpenCode'
+ $('#agy-panel').hidden=p!=='Antigravity'
+ $('#key-form input').placeholder=p==='Cloudflare'?'Account ID:API token':'Paste an API key'
  $('#keys').replaceChildren()
  c.keys.forEach((k,i)=>{
- let r=node($('#keys'),'div','');r.className='row';node(r,'code',String(i+1).padStart(2,'0')+'   •••••••• '+(k.length>8?k.slice(-4):''))
- if(i)node(r,'button','↑',()=>{[c.keys[i-1],c.keys[i]]=[k,c.keys[i-1]];update();render();fetchList(p)}).title='Move up'
- node(r,'button','×',()=>{c.keys.splice(i,1);busy[p]=0;errors[p]='';delete catalog[p];if(!c.keys.length)c.models=[];update();render();fetchList(p)}).title='Remove key'
- });models()
+  let r=node($('#keys'),'div','');r.className='row';node(r,'code',String(i+1).padStart(2,'0')+'   •••••••• '+(k.length>8?k.slice(-4):''))
+  if(i)node(r,'button','↑',()=>{[c.keys[i-1],c.keys[i]]=[k,c.keys[i-1]];update();render();fetchList(p)}).title='Move up'
+  node(r,'button','×',()=>{c.keys.splice(i,1);busy[p]=0;errors[p]='';delete catalog[p];if(!c.keys.length)c.models=[];update();render();fetchList(p)}).title='Remove key'
+ })
+ renderProviderSkillPanel()
+ models()
+ if(p==='OpenCode')loadOpenCode()
+ if(p==='Antigravity')loadAgy()
 }
-$('form').onsubmit=e=>{e.preventDefault();let k=$('form input').value.trim(),c=config[active];if(!c)return
+function formatUsage(v){
+ try{
+  let data=(v&&v.data)||v||{},parts=[]
+  if(data.workspace&&data.workspace.name)parts.push('Workspace: '+data.workspace.name)
+  let budgets=Array.isArray(data.budgets)?data.budgets:[]
+  for(let b of budgets){
+   let bits=[]
+   for(let k of ['name','id','remaining','remaining_fraction','remaining_percent','limit','used','reset','reset_time','resets_at']){
+    if(b[k]!==undefined&&b[k]!==null)bits.push(k.replace(/_/g,' ')+': '+(typeof b[k]==='number'&&k.includes('fraction')?Math.round(b[k]*100)+'%':b[k]))
+   }
+   if(bits.length)parts.push(bits.join(', '))
+  }
+  if(data.go&&typeof data.go==='object'){
+   let bits=[]
+   for(let [k,val] of Object.entries(data.go))if(val!==null&&typeof val!=='object')bits.push(k+': '+val)
+   if(bits.length)parts.push('Go: '+bits.join(', '))
+  }
+  if(ocState&&ocState.usage_exhausted)parts.push('Usage reported as exhausted')
+  if(ocState&&ocState.usage_error&&!parts.length)parts.push('Usage unavailable: '+ocState.usage_error)
+  return parts.join(' · ')||'No usage limits reported for the active account.'
+ }catch(e){return 'Usage data unavailable.'}
+}
+async function loadOpenCode(){
+ if(ocBusy)return;ocBusy=true;$('#oc-list').className='';$('#oc-list').textContent='Loading OpenCode accounts…';$('#oc-usage').replaceChildren()
+ let r=await rpc('opencode_accounts');ocBusy=false
+ if(active!=='OpenCode')return
+ if(r.error){$('#oc-list').textContent=r.error;$('#oc-list').className='bad';return}
+ ocState=r.value;drawOpenCode()
+}
+function drawOpenCode(){
+ let list=$('#oc-list');list.replaceChildren();list.className=''
+ let state=ocState||{}
+ if(!state.available){let p=node(list,'p',state.error||'OpenCode CLI not found.');p.className='bad';$('#oc-usage').replaceChildren();return}
+ if(state.error){let p=node(list,'p',state.error);p.className='bad'}
+ if(state.hint){let h=node(list,'p',state.hint);h.className='cli-note'}
+ let accounts=state.accounts||[]
+ if(!accounts.length&&!state.error){let p=node(list,'p','No OpenCode accounts found. Run opencode auth login in a terminal, then refresh.');p.className='bad'}
+ for(let a of accounts){
+  let row=node(list,'div','');row.className='acct'+(a.active?' on':'')
+  let info=node(row,'div','');info.className='acct-info'
+  node(info,'strong',a.label)
+  let tags=node(info,'div','');tags.className='tags'
+  if(a.active){let t=node(tags,'span','Active');t.className='badge on'}
+  if(a.exhausted){let t=node(tags,'span','Ran out'+(a.exhausted_at?' · '+new Date(a.exhausted_at).toLocaleString():''));t.className='badge out'}
+  if(state.last_exhausted===a.label){let t=node(tags,'span','Last exhausted');t.className='badge out'}
+  let btn=node(row,'button',a.active?'Active':'Switch',async()=>{
+   if(a.active||btn.disabled)return;btn.disabled=true
+   let r=await rpc('opencode_switch',{account:a.label})
+   if(r.error){statusMsg(r.error,true);btn.disabled=false;return}
+   ocState=r.value;drawOpenCode();statusMsg('OpenCode account switched to '+a.label)
+  })
+  btn.className='secondary';btn.disabled=!!a.active
+ }
+ let usageBox=$('#oc-usage');usageBox.replaceChildren()
+ if(state.available&&state.accounts&&state.accounts.length){
+  let title=node(usageBox,'div',(state.active?('Active account ('+state.active+')'):'Active account')+' usage');title.className='usage-title'
+  let line=node(usageBox,'div',formatUsage(state.usage));line.className='usage-line'+(state.usage_exhausted?' bad':'')
+ }
+}
+async function loadAgy(){
+ if(agyBusy)return;agyBusy=true;$('#agy-status').className='';$('#agy-status').textContent='Checking Antigravity…'
+ let r=await rpc('antigravity_status');agyBusy=false
+ if(active!=='Antigravity')return
+ if(r.error){$('#agy-status').textContent=r.error;$('#agy-status').className='bad';return}
+ agyState=r.value;if(agyState.login)setLogin(agyState.login);drawAgy()
+}
+function drawAgy(){
+ let box=$('#agy-status');box.replaceChildren();box.className=''
+ let state=agyState||{}
+ if(!state.available){let p=node(box,'p',state.error||'Antigravity CLI (agy) not found.');p.className='bad';return}
+ let row=node(box,'div','');row.className='acct'+(state.signed_in?' on':'')
+ let info=node(row,'div','');info.className='acct-info'
+ node(info,'strong',state.signed_in?('Signed in as '+(state.email||'Google account')):'Not signed in')
+ let tags=node(info,'div','');tags.className='tags'
+ let badge=node(tags,'span',state.signed_in?'Ready':'Sign-in required');badge.className='badge '+(state.signed_in?'on':'out')
+ if(state.status_error){let p=node(box,'p',state.status_error);p.className='bad'}
+ let u=state.usage
+ if(u&&Array.isArray(u.groups)&&u.groups.length){
+  for(let g of u.groups){
+   let gt=node(box,'div',g.name||'Usage');gt.className='usage-title'
+   for(let bk of (g.buckets||[])){
+    let fraction=typeof bk.remaining_fraction==='number'?bk.remaining_fraction:1
+    let pct=Math.max(0,Math.min(100,Math.round(fraction*100)))
+    let line=node(box,'div',(bk.name||'Limit')+': '+pct+'% remaining'+(bk.reset_time?' · resets '+new Date(bk.reset_time).toLocaleString():''))
+    line.className='usage-line'+(pct<=0?' bad':'')
+   }
+  }
+ }else if(u&&u.text&&u.text.trim()){let l=node(box,'div',u.text.trim());l.className='usage-line'}
+ if(state.usage_error){let e=node(box,'p','Usage unavailable: '+state.usage_error);e.className='cli-note'}
+}
+function setLogin(s){loginState=s||{phase:'idle',bubble:false};drawLogin()}
+function drawLogin(){
+ let s=loginState||{phase:'idle',bubble:false},phase=s.phase||'idle',show=!!s.bubble
+ $('#auth-overlay').hidden=!show
+ if(!show)return
+ let msg=''
+ if(phase==='starting')msg='Signing out of the current account and starting Google sign-in…'
+ else if(phase==='awaiting_code')msg=s.message||'Choose your Google account in your browser, then paste the authorization code or the full callback URL below.'
+ else if(phase==='submitting')msg=s.message||'Waiting for Antigravity to finish sign-in…'
+ else if(phase==='error')msg=s.message||'Sign-in failed. Click Close, then Re-authenticate to try again.'
+ else msg=s.message||'Signed in.'
+ $('#auth-msg').textContent=msg
+ $('#auth-url-text').textContent=s.url||(phase==='starting'?'Waiting for sign-in URL…':'No sign-in URL available.')
+ let waiting=phase==='awaiting_code'
+ $('#auth-code').disabled=!waiting
+ $('#auth-submit').disabled=!waiting||authBusy
+ $('#auth-cancel').textContent=(phase==='error'||phase==='done')?'Close':'Cancel'
+ $('#auth-cancel').disabled=phase==='submitting'
+ $('#auth-open').disabled=!s.url||phase==='submitting'||phase==='starting'
+ $('#auth-state').textContent=phase==='submitting'?'Waiting for Antigravity to confirm…':(phase==='starting'?'Starting sign-in…':'')
+}
+$('#key-form').onsubmit=e=>{e.preventDefault();let k=$('#key-form input').value.trim(),c=config[active];if(!c)return
  if(!/^[!-~]+$/.test(k)||c.keys.includes(k))return statusMsg('Enter a valid, unique API key.',true)
- c.keys.push(k);$('form').reset();update();render();fetchList(active)
+ if(active==='Cloudflare'&&!/^[a-f0-9]{32}:[^:]+$/i.test(k))return statusMsg('Use account ID:API token',true)
+ c.keys.push(k);$('#key-form').reset();update();render();fetchList(active)
 }
 $('#free-only').onchange=e=>{
  const provider=active, pool=config[provider]
- if(!pool||provider==='TokenRouter')return
+ if(!pool||provider==='TokenRouter'||cli.includes(provider))return
  pool.include_paid=!e.target.checked
  if(!pool.include_paid){
   const freeIds=free[provider]
@@ -103,14 +848,39 @@ $('#free-only').onchange=e=>{
  models()
  fetchList(provider)
 }
-$('#refresh').onclick=()=>fetchList(active)
-$('#save').onclick=async()=>{let version=rev;$('#save').disabled=true;let r=await rpc('save',{config});$('#save').disabled=false
+$('#refresh').onclick=()=>fetchList(active,true)
+$('#oc-refresh').onclick=()=>loadOpenCode()
+$('#agy-refresh').onclick=()=>loadAgy()
+$('#oc-reset').onclick=async()=>{let r=await rpc('opencode_reset');if(r.error)return statusMsg(r.error,true);ocState=r.value;drawOpenCode();statusMsg('OpenCode fallback memory reset')}
+$('#agy-login').onclick=async()=>{
+ let btn=$('#agy-login');if(btn.disabled)return;btn.disabled=true
+ setLogin({phase:'starting',bubble:true,url:null,message:'Signing out of the current account and starting Google sign-in…',started_at:Date.now()})
+ let r=await rpc('antigravity_login_start');btn.disabled=false
+ if(r.error){setLogin({phase:'error',bubble:true,message:r.error,started_at:Date.now()});return}
+ setLogin(r.value);loadAgy()
+}
+$('#auth-open').onclick=async()=>{let r=await rpc('antigravity_login_open');if(r.error)return setLogin(Object.assign({},loginState,{bubble:true,phase:'error',message:r.error}));setLogin(r.value)}
+$('#auth-cancel').onclick=async()=>{if($('#auth-cancel').disabled)return;let r=await rpc('antigravity_login_cancel');if(r.error)return setLogin({phase:'error',bubble:true,message:r.error});setLogin(r.value);loadAgy()}
+$('#auth-form').onsubmit=async e=>{
+ e.preventDefault();if(authBusy)return
+ let input=$('#auth-code'),code=input.value.trim();if(!code)return
+ authBusy=true;drawLogin()
+ let r=await rpc('antigravity_login_submit',{code});authBusy=false
+ if(r.error){setLogin({phase:'error',bubble:true,url:loginState.url,message:r.error});return}
+ input.value='';setLogin(r.value)
+ if(r.value.phase==='done'){statusMsg(r.value.message||'Antigravity signed in');loadAgy()}
+ else if(r.value.phase==='error'||r.value.bubble){loadAgy()}
+ else drawLogin()
+}
+$('#save').onclick=async()=>{let version=rev;$('#save').disabled=true;let r=await rpc('save',{config,skills:skillStore});$('#save').disabled=false
  if(r.error)return statusMsg(r.error,true)
  if(version!==rev)return summary();dirty=false;statusMsg('Saved. Start a new Relay thread. Restart T3 Code if needed.')}
 rpc('load').then(r=>{if(r.error)return statusMsg(r.error,true)
- free=r.value.free
+ free=r.value.free;curated=r.value.curated||[];cli=r.value.cli||[]
+ skillStore=normalizeSkillStore(r.value.skills)
  for(let p in providers)config[p]=r.value.config[p]||{keys:[],models:[],include_paid:false}
  $('#free-only').disabled=false
- $('#save').disabled=false;render();summary();for(let p in providers)fetchList(p)
+ $('#save').disabled=false;render();summary()
+ for(let p in providers)if(p==='Ollama'||cli.includes(p)||config[p].keys.length)fetchList(p)
 })
 </script></html>
