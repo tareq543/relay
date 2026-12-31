@@ -1,6 +1,10 @@
 #![windows_subsystem = "windows"]
 mod acp;
+mod acp_client;
+mod cli;
 mod providers;
+mod proxy;
+mod skills;
 mod storage;
 #[cfg(target_env = "gnu")]
 mod webview_loader;
@@ -78,22 +82,70 @@ fn main() -> anyhow::Result<()> {
 async fn handle(d: &Value) -> anyhow::Result<Value> {
     match d["action"].as_str() {
         Some("load") => {
-            let free: std::collections::BTreeMap<_, _> =
-                ["Google", "DeepSeek", "TokenRouter"]
-                    .into_iter()
-                    .map(|provider| (provider, free_models(provider)))
-                    .collect();
-            Ok(json!({"config": storage::load()?, "free": free}))
+            let free: std::collections::BTreeMap<_, _> = PROVIDERS
+                .iter()
+                .map(|&provider| (provider, free_models(provider)))
+                .collect();
+            let store = skills::load()?;
+            let mut skills_value = serde_json::to_value(&store)?;
+            skills_value["external"] = serde_json::to_value(&store.external)?;
+            Ok(json!({
+                "config": storage::load()?,
+                "skills": skills_value,
+                "free": free,
+                "curated": PROVIDERS.iter().filter(|p| curated(p)).collect::<Vec<_>>(),
+                "cli": ["OpenCode", "Antigravity"],
+                "exempt": PROVIDERS.iter().filter(|p| exempt_keys(p)).collect::<Vec<_>>(),
+            }))
         }
         Some("save") => {
-            storage::save(serde_json::from_value(d["config"].clone())?)?;
+            let config: Config = serde_json::from_value(d["config"].clone())?;
+            providers::validate(&config)?;
+            let skill_store = if !d["skills"].is_null() {
+                let mut store: skills::SkillStore = serde_json::from_value(d["skills"].clone())?;
+                skills::prepare(&mut store)?;
+                Some(store)
+            } else {
+                None
+            };
+            storage::save(config)?;
+            if let Some(store) = skill_store {
+                skills::save(store)?;
+            }
             Ok(json!(true))
         }
         Some("fetch") => {
+            let provider = d["provider"].as_str().unwrap_or("");
             let mut pool: Pool = serde_json::from_value(d["pool"].clone())?;
-            Ok(json!(
-                pool.fetch(d["provider"].as_str().unwrap_or("")).await?
-            ))
+            let refresh = d["refresh"].as_bool().unwrap_or(false);
+            let ids = if refresh {
+                pool.refresh(provider).await?
+            } else {
+                pool.fetch(provider).await?
+            };
+            Ok(json!(ids))
+        }
+        Some("opencode_accounts") => Ok(cli::opencode_status().await),
+        Some("opencode_switch") => {
+            cli::opencode_switch_account(d["account"].as_str().unwrap_or("")).await?;
+            Ok(cli::opencode_status().await)
+        }
+        Some("opencode_reset") => {
+            cli::opencode_reset_state()?;
+            Ok(cli::opencode_status().await)
+        }
+        Some("antigravity_status") => Ok(cli::antigravity_status().await),
+        Some("antigravity_login_start") => {
+            Ok(serde_json::to_value(cli::antigravity_login_start().await?)?)
+        }
+        Some("antigravity_login_submit") => Ok(serde_json::to_value(
+            cli::antigravity_login_submit(d["code"].as_str().unwrap_or("")).await?,
+        )?),
+        Some("antigravity_login_cancel") => {
+            Ok(serde_json::to_value(cli::antigravity_login_cancel().await?)?)
+        }
+        Some("antigravity_login_open") => {
+            Ok(serde_json::to_value(cli::antigravity_login_open()?)?)
         }
         _ => anyhow::bail!("Unknown command"),
     }

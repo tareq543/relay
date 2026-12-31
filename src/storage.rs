@@ -44,6 +44,30 @@ fn protect(input: &mut [u8], encrypt: bool) -> Result<Vec<u8>> {
         Ok(bytes)
     }
 }
+
+pub(crate) fn load_private<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T> {
+    Ok(serde_json::from_slice(&protect(&mut fs::read(path)?, false)?)?)
+}
+
+pub(crate) fn save_private(path: &Path, value: &impl serde::Serialize) -> Result<()> {
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    atomic(path, &protect(&mut serde_json::to_vec(value)?, true)?)
+}
+
+pub(crate) fn session_file(id: &str) -> Result<PathBuf> {
+    ensure!(
+        id.strip_prefix("relay-").is_some_and(|suffix| {
+            !suffix.is_empty()
+                && suffix.len() <= 100
+                && suffix.bytes().all(|b| b.is_ascii_digit() || b == b'-')
+        }),
+        "Invalid Relay session ID"
+    );
+    Ok(file()?.with_file_name("sessions").join(format!("{id}.bin")))
+}
+
 fn file() -> Result<PathBuf> {
     Ok(
         PathBuf::from(env::var_os("LOCALAPPDATA").context("Missing LocalAppData")?)
@@ -56,12 +80,14 @@ pub fn load() -> Result<Config> {
         return Ok(Config::new());
     }
     let mut c: Config = serde_json::from_slice(&protect(&mut fs::read(path)?, false)?)?;
-    // Drop removed providers (e.g. NVIDIA/Groq) so old vaults load cleanly.
-    c.retain(|p, _| matches!(p.as_str(), "Google" | "DeepSeek" | "TokenRouter"));
+    c.retain(|p, _| PROVIDERS.contains(&p.as_str()));
+    for (p, pool) in &mut c {
+        pool.models.retain(|m| !retired_model(p, m));
+    }
     validate(&c)?;
     Ok(c)
 }
-fn atomic(path: &Path, bytes: &[u8]) -> Result<()> {
+pub(crate) fn atomic(path: &Path, bytes: &[u8]) -> Result<()> {
     let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
     fs::write(&tmp, bytes)?;
     let wide = |p: &Path| p.as_os_str().encode_wide().chain([0]).collect::<Vec<u16>>();
@@ -90,7 +116,12 @@ pub fn save(c: Config) -> Result<()> {
 }
 fn register(path: &Path, c: &Config) -> Result<()> {
     let original = fs::read(path).context("Open T3 Code once before saving")?;
-    let mut settings: Value = serde_json::from_slice(&original)?;
+    // T3 Code on Windows may write settings.json with a UTF-8 BOM; serde_json rejects it.
+    let (bom, body) = match original.strip_prefix(b"\xEF\xBB\xBF") {
+        Some(body) => (true, body),
+        None => (false, original.as_slice()),
+    };
+    let mut settings: Value = serde_json::from_slice(body)?;
     let providers = &mut settings["providerInstances"];
     if providers.is_null() {
         *providers = json!({})
@@ -98,21 +129,18 @@ fn register(path: &Path, c: &Config) -> Result<()> {
     ensure!(providers.is_object(), "Unexpected provider settings");
     let slot = &mut providers["acpRegistry_relay"];
     let exe = env::current_exe()?;
-    ensure!(
-        slot.is_null()
-            || (slot["driver"] == "acpRegistry" && slot["config"]["commandPath"] == json!(exe)),
-        "Another Relay provider already exists at a different path"
-    );
-    let models: Vec<_> = c
-        .iter()
-        .flat_map(|(p, b)| b.models.iter().map(move |id| format!("{p}/{id}")))
-        .collect();
-    if slot.is_null() && models.is_empty() {
-        return Ok(());
-    }
+    ensure!(slot.is_null() || (slot["driver"] == "acpRegistry"
+        && slot["displayName"] == "Relay" && slot["config"]["source"] == "local"
+        && slot["config"]["commandArgs"] == json!(["acp"])),
+        "The Relay provider slot belongs to a different provider");
+    let models: Vec<_> = c.iter().flat_map(|(p, b)| b.models.iter()
+        .filter(move |id| !retired_model(p, id))
+        .map(move |id| format!("{p}/{id}"))).collect();
+    if slot.is_null() && models.is_empty() { return Ok(()); }
     if slot.is_null() {
-        *slot = json!({"driver":"acpRegistry","displayName":"Relay","config":{"source":"local","commandPath":exe,"commandArgs":["acp"]}})
+        *slot = json!({"driver":"acpRegistry","displayName":"Relay","config":{"source":"local","commandPath":exe,"commandArgs":["acp"]}});
     }
+    slot["config"]["commandPath"] = json!(exe);
     slot["enabled"] = json!(!models.is_empty());
     slot["config"]["customModels"] = json!(models);
     let backup = path.with_extension("pre-relay.json");
@@ -123,7 +151,9 @@ fn register(path: &Path, c: &Config) -> Result<()> {
         original == fs::read(path)?,
         "T3 settings changed. Save again"
     );
-    atomic(path, &serde_json::to_vec_pretty(&settings)?)
+    let mut out = Vec::from(if bom { &b"\xEF\xBB\xBF"[..] } else { &[][..] });
+    out.extend_from_slice(&serde_json::to_vec_pretty(&settings)?);
+    atomic(path, &out)
 }
 #[cfg(test)]
 mod tests {
@@ -157,6 +187,50 @@ mod tests {
             v["providerInstances"]["acpRegistry_relay"]["config"]["customModels"][0],
             "Google/gemini-helium"
         );
+        let mut moved = v;
+        moved["providerInstances"]["acpRegistry_relay"]["config"]["commandPath"] = json!("old/Relay.exe");
+        fs::write(&f, serde_json::to_vec(&moved).unwrap()).unwrap();
+        register(&f, &c).unwrap();
+        let migrated: Value = serde_json::from_slice(&fs::read(&f).unwrap()).unwrap();
+        assert_eq!(migrated["providerInstances"]["acpRegistry_relay"]["config"]["commandPath"], json!(env::current_exe().unwrap()));
+        migrated_slot_rejects_unrelated_provider(&f, &c, migrated);
+        fs::remove_file(f).unwrap();
+        fs::remove_file(path.join("settings.pre-relay.json")).unwrap();
+        fs::remove_dir(path).unwrap();
+    }
+    fn migrated_slot_rejects_unrelated_provider(f: &Path, c: &Config, mut settings: Value) {
+        settings["providerInstances"]["acpRegistry_relay"]["displayName"] = json!("Other");
+        fs::write(f, serde_json::to_vec(&settings).unwrap()).unwrap();
+        assert!(register(f, c).is_err());
+    }
+    #[test]
+    fn preserves_utf8_bom() {
+        let path = env::temp_dir().join(format!("relay-bom-test-{}", std::process::id()));
+        fs::create_dir_all(&path).unwrap();
+        let f = path.join("settings.json");
+        let mut bytes = b"\xEF\xBB\xBF".to_vec();
+        bytes.extend_from_slice(br#"{"other":9}"#);
+        fs::write(&f, &bytes).unwrap();
+        let mut c = Config::new();
+        c.insert(
+            "Google".into(),
+            Pool {
+                keys: vec!["private-example".into()],
+                models: vec!["gemini-helium".into()],
+                ..Default::default()
+            },
+        );
+        register(&f, &c).unwrap();
+        let written = fs::read(&f).unwrap();
+        assert!(written.starts_with(b"\xEF\xBB\xBF"));
+        let v: Value = serde_json::from_slice(&written[3..]).unwrap();
+        assert_eq!(v["other"], 9);
+        assert_eq!(
+            v["providerInstances"]["acpRegistry_relay"]["config"]["customModels"][0],
+            "Google/gemini-helium"
+        );
+        // Saving again over existing BOM file still works.
+        register(&f, &c).unwrap();
         fs::remove_file(f).unwrap();
         fs::remove_file(path.join("settings.pre-relay.json")).unwrap();
         fs::remove_dir(path).unwrap();
